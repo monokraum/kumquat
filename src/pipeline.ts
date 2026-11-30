@@ -105,6 +105,7 @@ export function createPipeline(renderer: WebGPURenderer) {
   let directScene: Scene | undefined
   let directBaseline: number | undefined
   let directLos: LineOfSight | undefined
+  let timingTarget: RenderTarget | undefined
 
   function createComposite(mode: 'direct' | Projection) {
     const sampleEye = eyes.map((eye) => Fn<[ShaderValue]>(([pixel]) => {
@@ -220,5 +221,27 @@ export function createPipeline(renderer: WebGPURenderer) {
     return captureRevision
   }
 
-  return { draw, readProjection }
+  async function measureReprojection(projection: Projection) {
+    // The 0.180 backend reuses pass descriptors. Only this dedicated target
+    // is ever rendered with timestamp tracking enabled.
+    const backend = renderer.backend as typeof renderer.backend & { trackTimestamp: boolean }
+    const wasTracking = backend.trackTimestamp
+    const previousTarget = renderer.getRenderTarget()
+    try {
+      timingTarget ??= target(FRAME.width * 2, FRAME.height, false)
+      frameRegions[0].value.set(0, 0, FRAME.width, FRAME.height)
+      frameRegions[1].value.set(FRAME.width, 0, FRAME.width, FRAME.height)
+      renderer.setRenderTarget(timingTarget)
+      quad.material = composites[projection]
+      backend.trackTimestamp = true
+      quad.render(renderer)
+      // Resolving submits the GPU readback before returning its promise.
+      return renderer.resolveTimestampsAsync()
+    } finally {
+      backend.trackTimestamp = wasTracking
+      renderer.setRenderTarget(previousTarget)
+    }
+  }
+
+  return { draw, readProjection, measureReprojection }
 }

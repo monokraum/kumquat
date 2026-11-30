@@ -94,6 +94,12 @@ select, input[type="number"] { min-width: 0; color: inherit; border: 1px solid #
 .baseline input { padding-right: 1.7rem; }
 .hint { padding: .75rem 0 .86rem; color: var(--muted); font-size: .71rem; line-height: 1.5; }
 body[data-view="direct"] .map-hint { display: none; }
+body[data-view="direct"] .reprojection-timing { display: none; }
+.reprojection-timing-toggle, .reprojection-timing-readout { display: flex; align-items: center; gap: .35rem; }
+.reprojection-timing-toggle input { margin: 0; accent-color: var(--accent); }
+.reprojection-timing-toggle:has(input:enabled) { cursor: pointer; }
+.reprojection-timing-readout { flex-wrap: wrap; justify-content: space-between; font: .69rem var(--mono); }
+.reprojection-timing-readout output { color: var(--accent); white-space: nowrap; }
 
 .stereo-panel { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1.27fr) minmax(0,1fr); gap: var(--gap); container-type: size; }
 body[data-view="direct"] .stereo-panel { grid-template-rows: minmax(0, 1fr); align-items: center; }
@@ -180,6 +186,7 @@ body[data-view="direct"] .stereo-pair { height: min(100cqh, calc((100cqw - var(-
   .controls { padding: .3rem .5rem; }
   .controls > fieldset { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2.3fr) minmax(0,.8fr); gap: .45rem; align-items: end; }
   .control-group { padding: .12rem 0; border: 0; }
+  .reprojection-timing { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; }
   .control-group, .angle-fields label { font-size: .66rem; }
   .angle-fields { gap: .2rem; }
   .angle-fields input { padding-left: .18rem; font-size: .69rem; }
