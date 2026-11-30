@@ -20,6 +20,8 @@ Les onglets occupent la fenêtre sans défilement. Le bouton en haut à droite a
 
 L’image active de 1600 × 1024 est centrée dans une trame de 1920 × 1080. Les aperçus conservent ce rapport d’aspect. L’écart interoculaire par défaut est de 63 mm. Le rendu direct utilise quatre échantillons par pixel.
 
+Dans **Vue reprojetée**, coche **Recadrage + warping** pour mesurer en millisecondes la passe GPU des deux trames de 1920 × 1080. La mesure se rafraîchit quand la visée ou la projection change. Cette passe rejoue la reprojection sur une cible hors écran avec les textures déjà calculées. La commande dépend de la capacité WebGPU `timestamp-query`.
+
 | Projection | Résolution par œil | Carte |
 | --- | --- | --- |
 | Cubemap | 6 faces de 1024 × 1024 | Croix |

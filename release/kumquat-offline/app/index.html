@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kumquat · Projection DAS</title>
-    <script defer src="./assets/index-48Z6mEAg.js"></script>
-    <link rel="stylesheet" href="./assets/style-CTcPxMCu.css">
+    <script defer src="./assets/index-Ct9SeWbL.js"></script>
+    <link rel="stylesheet" href="./assets/style-BTLJklQU.css">
   </head>
   <body data-view="reprojected">
     <header class="app-header">
@@ -64,6 +64,16 @@
           <div class="control-group baseline-controls">
             <label for="baseline">Écart interoculaire</label>
             <div class="baseline"><input id="baseline" type="number" value="63" min="0" max="200" step="1"><span aria-hidden="true">mm</span></div>
+          </div>
+          <div class="control-group reprojection-timing">
+            <label class="reprojection-timing-toggle">
+              <input id="reprojection-timing" type="checkbox" aria-describedby="reprojection-timing-detail" disabled>
+              Recadrage + warping
+            </label>
+            <div class="reprojection-timing-readout">
+              <span id="reprojection-timing-detail">GPU · 2 × 1920 × 1080</span>
+              <output id="reprojection-time" aria-label="Durée GPU des deux yeux" aria-live="off">—</output>
+            </div>
           </div>
           <p class="hint">Glisser sur <span class="map-hint">la carte ou </span>une trame pour orienter la ligne de visée.</p>
         </fieldset>
