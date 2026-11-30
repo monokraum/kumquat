@@ -1,9 +1,11 @@
 import { WebGPURenderer } from 'three/webgpu'
 import type { Scene } from 'three/webgpu'
 import { FRAME } from './camera'
+import type { LineOfSight } from './camera'
 import { createPipeline } from './pipeline'
 import type { FrameRegion, StereoView } from './pipeline'
 import { isProjection } from './projection-layout'
+import type { Projection } from './projection-layout'
 import { createProjectionView } from './projection-view'
 import { createSceneExplorer } from './scene-explorer'
 import { defaultReference, disposeScene, readScene, referenceBytes, referenceScenes } from './scenes'
@@ -37,6 +39,9 @@ const stereoCanvas = element('stereo-canvas')
 const eyeFrames = [element('frame-left'), element('frame-right')] as const
 const previewEyes = element<HTMLFieldSetElement>('projection-eyes')
 const angleCircles = element<HTMLInputElement>('projection-angle-circles')
+const timingToggle = element<HTMLInputElement>('reprojection-timing')
+const timingDetail = element('reprojection-timing-detail')
+const timingOutput = element<HTMLOutputElement>('reprojection-time')
 const scenePanel = element('scene-panel')
 const sceneViewport = element('scene-viewport')
 const sceneLos = element('scene-los')
@@ -61,6 +66,9 @@ let scene: Scene | undefined
 let activeReference = ''
 let loadVersion = 0
 let scheduled = false
+let warpSample: { scope: string; angles: string } | undefined
+let timingPending = false
+let timingQueued = false
 
 for (const { id, label } of referenceScenes) {
   reference.add(new Option(label, id))
@@ -81,7 +89,10 @@ function numberValue(control: HTMLInputElement, fallback: number) {
 }
 
 function showView(next: WorkspaceView) {
-  if (next !== view) endLosDrag()
+  if (next !== view) {
+    endLosDrag()
+    resetReprojectionTiming()
+  }
   view = next
   document.body.dataset.view = view
   scenePanel.hidden = view !== 'scene'
@@ -118,6 +129,45 @@ function fitFrame(frame: HTMLElement, surface: DOMRect, scaleX: number, scaleY: 
 }
 
 const angleFormat = new Intl.NumberFormat('fr', { maximumFractionDigits: 1 })
+const millisecondsFormat = new Intl.NumberFormat('fr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+function resetReprojectionTiming() {
+  warpSample = undefined
+  timingQueued = false
+  timingOutput.value = '—'
+}
+
+function updateReprojectionTiming(mode: Projection, los: LineOfSight, revision: number) {
+  if (!timingToggle.checked || timingToggle.disabled || !pipeline) return
+  const scope = `${mode}:${revision}`
+  const angles = `${los.yaw}:${los.pitch}:${los.roll}`
+  if (warpSample?.scope !== scope) resetReprojectionTiming()
+  if (warpSample?.angles === angles) return
+  if (timingPending) {
+    timingQueued = true
+    return
+  }
+
+  const sample = { scope, angles }
+  warpSample = sample
+  timingPending = true
+  if (timingOutput.value === '—') timingOutput.value = '…'
+  void pipeline.measureReprojection(mode).then((milliseconds) => {
+    if (warpSample !== sample) return
+    timingOutput.value = milliseconds !== undefined && Number.isFinite(milliseconds) && milliseconds >= 0
+      ? `${millisecondsFormat.format(milliseconds)} ms`
+      : 'Indisponible'
+  }).catch((error: unknown) => {
+    if (warpSample !== sample) return
+    console.warn('Mesure GPU indisponible.', error)
+    timingOutput.value = 'Indisponible'
+  }).finally(() => {
+    timingPending = false
+    if (!timingQueued) return
+    timingQueued = false
+    schedule()
+  })
+}
 
 function draw(activeScene: Scene) {
   if (!renderer || !pipeline || !explorer) return
@@ -155,6 +205,7 @@ function draw(activeScene: Scene) {
     const eye = previewEyes.querySelector<HTMLInputElement>('input:checked')?.value === 'right' ? 1 : 0
     projectionKind.textContent = projection.selectedOptions[0].text
     projectionView.update({ projection: mode, eye, revision, los, showAngleCircles: angleCircles.checked }, pipeline.readProjection)
+    updateReprojectionTiming(mode, los, revision)
   }
 }
 
@@ -224,6 +275,10 @@ reference.addEventListener('change', () => void loadReference(reference.value))
 projection.addEventListener('change', schedule)
 previewEyes.addEventListener('change', schedule)
 angleCircles.addEventListener('change', schedule)
+timingToggle.addEventListener('change', () => {
+  resetReprojectionTiming()
+  schedule()
+})
 sceneReset.addEventListener('click', () => {
   explorer?.reset()
   if (scenePanel.dataset.cameraMode === 'walk') sceneViewport.focus({ preventScroll: true })
@@ -369,7 +424,8 @@ async function initializeRenderer() {
 
   let device: GPUDevice
   try {
-    device = await adapter.requestDevice()
+    const requiredFeatures: GPUFeatureName[] = adapter.features.has('timestamp-query') ? ['timestamp-query'] : []
+    device = await adapter.requestDevice({ requiredFeatures })
   } catch (error) {
     throw new Error(`Adaptateur WebGPU trouvé. La création du périphérique a échoué. ${errorMessage(error)}`)
   }
@@ -386,12 +442,14 @@ async function initializeRenderer() {
     device.destroy()
     throw new Error('Three.js a basculé vers WebGL 2 pendant l’initialisation du rendu.')
   }
-  return { renderer, software: adapter.info?.isFallbackAdapter === true }
+  return { renderer, software: adapter.info?.isFallbackAdapter === true, timestamps: device.features.has('timestamp-query') }
 }
 
 async function start() {
-  const { renderer: gpu, software } = await initializeRenderer()
+  const { renderer: gpu, software, timestamps } = await initializeRenderer()
   renderer = gpu
+  timingToggle.disabled = !timestamps
+  if (!timestamps) timingDetail.textContent = 'Horodatage GPU indisponible'
   const onDeviceLost = gpu.onDeviceLost.bind(gpu)
   gpu.onDeviceLost = (info) => {
     onDeviceLost(info)
@@ -402,6 +460,8 @@ async function start() {
     sceneControls.disabled = true
     controls.disabled = true
     previewEyes.disabled = true
+    timingToggle.disabled = true
+    resetReprojectionTiming()
     sceneReset.disabled = true
     sceneExplore.disabled = true
     explorer?.setActive(false)
