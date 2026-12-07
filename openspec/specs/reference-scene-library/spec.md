@@ -11,8 +11,13 @@ Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable 
 
 #### Scenario: Choix hors ligne
 
-- **WHEN** le livrable hors ligne est lancé et l’utilisateur choisit le studio éclairé
-- **THEN** les vues du studio remplacent celles de la calibration sans requête externe.
+- **WHEN** le livrable hors ligne est lancé et l’utilisateur choisit le Canyon stylisé
+- **THEN** les vues du canyon remplacent celles de la calibration sans requête externe.
+
+#### Scenario: Scènes proposées
+
+- **WHEN** l’utilisateur ouvre le sélecteur de scènes de référence
+- **THEN** le sélecteur propose la Scène de calibration et le Canyon stylisé, sans Studio éclairé.
 
 ### Requirement: Éclairage intégré aux GLB
 
@@ -20,7 +25,7 @@ La capture de projection SHALL utiliser les lumières intégrées au GLB. Les re
 
 #### Scenario: Comparaison des matériaux éclairés
 
-- **WHEN** le studio ou la scène de calibration est chargé
+- **WHEN** la scène de calibration est chargée
 - **THEN** les matériaux éclairés montrent le relief produit par les lumières du fichier dans les vues reprojetées des deux yeux.
 
 #### Scenario: Import d’un GLB sans lumière

@@ -16,7 +16,7 @@ Le projet SHALL fournir un dossier précompilé transférable qui se lance en ou
 
 #### Scenario: Chargement des scènes depuis un fichier local
 
-- **WHEN** l’utilisateur choisit le studio éclairé ou importe un GLB autonome depuis la page ouverte sur disque
+- **WHEN** l’utilisateur choisit le Canyon stylisé ou importe un GLB autonome depuis la page ouverte sur disque
 - **THEN** la scène choisie remplace la scène courante sans requête HTTP.
 
 #### Scenario: Vérification avec le livrable du MVP
