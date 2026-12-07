@@ -29,6 +29,7 @@
       </div>
 
       <nav id="view-tabs" class="view-tabs" aria-label="Vues de l’outil" role="tablist">
+        <span class="selection-indicator" aria-hidden="true"></span>
         <button id="tab-reprojected" type="button" role="tab" aria-selected="true" aria-controls="stereo-panel" data-view="reprojected">Vue reprojetée</button>
         <button id="tab-scene" type="button" role="tab" aria-selected="false" aria-controls="scene-panel" data-view="scene" tabindex="-1">Scène 3D</button>
       </nav>
@@ -101,6 +102,7 @@
             <div class="projection-actions">
               <fieldset id="projection-eyes" class="segmented" disabled>
                 <legend class="sr-only">Œil affiché sur la carte</legend>
+                <span class="selection-indicator" aria-hidden="true"></span>
                 <label><input type="radio" name="projection-eye" value="left" checked><span>Œil gauche</span></label>
                 <label><input type="radio" name="projection-eye" value="right"><span>Œil droit</span></label>
               </fieldset>

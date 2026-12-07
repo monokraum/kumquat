@@ -11,6 +11,7 @@ import type { Projection } from './projection-layout'
 import { createProjectionView } from './projection-view'
 import { createSceneExplorer } from './scene-explorer'
 import { createSceneMenu } from './scene-menu'
+import { createSelectionIndicator } from './selection-indicator'
 import { createRecentScenes, defaultScene, disposeScene, readScene } from './scenes'
 import type { SceneEntry } from './scenes'
 import './style.css'
@@ -51,6 +52,8 @@ const sceneLos = element('scene-los')
 const sceneReset = element<HTMLButtonElement>('scene-reset')
 const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('#view-tabs [role=tab]'))
 const fullscreen = element<HTMLButtonElement>('fullscreen')
+const tabIndicator = createSelectionIndicator(element('view-tabs'), () => tabs.find((tab) => tab.getAttribute('aria-selected') === 'true'))
+const eyeIndicator = createSelectionIndicator(previewEyes, () => previewEyes.querySelector('input:checked')?.closest('label'))
 const projectionView = createProjectionView(
   mapViewport,
   element<HTMLCanvasElement>('projection-map'),
@@ -131,6 +134,7 @@ function showView(next: WorkspaceView) {
     tab.setAttribute('aria-selected', String(selected))
     tab.tabIndex = selected ? 0 : -1
   }
+  tabIndicator.update()
   schedule()
 }
 
@@ -281,7 +285,10 @@ file.addEventListener('change', () => {
   file.value = ''
 })
 projection.addEventListener('change', schedule)
-previewEyes.addEventListener('change', schedule)
+previewEyes.addEventListener('change', () => {
+  eyeIndicator.update()
+  schedule()
+})
 fovToggle.addEventListener('click', () => {
   showFov = !showFov
   fovToggle.setAttribute('aria-pressed', String(showFov))
