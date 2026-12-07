@@ -8,30 +8,39 @@
   <body data-view="reprojected">
     <header class="app-header">
       <h1 class="sr-only">Kumquat · Projection DAS</h1>
-      <fieldset id="scene-controls" class="scene-controls" disabled>
-        <legend class="sr-only">Scène analysée</legend>
-        <div class="reference-picker">
-          <span class="scene-symbol" aria-hidden="true"></span>
-          <span id="scene-name" class="scene-name" aria-hidden="true">Scène de référence</span>
-          <select id="reference" aria-label="Choisir une scène de référence">
-            <option value="" disabled selected>Scène personnalisée</option>
-          </select>
+      <div id="scene-menu-root" class="scene-picker">
+        <button id="scene-button" class="scene-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="scene-menu" aria-label="Scène analysée" disabled>
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5Z M2 4.75 8 8l6-3.25 M8 8v6.5"/></svg>
+          <span id="scene-name" class="scene-name">—</span>
+          <svg class="icon chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+        </button>
+        <div id="scene-menu" class="scene-menu" role="menu" aria-labelledby="scene-button" hidden>
+          <button id="scene-open" class="menu-item" type="button" role="menuitem" tabindex="-1">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.4l1.4 1.5h5.7a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1Z"/></svg>
+            <span class="menu-label">Ouvrir un fichier .glb…</span>
+          </button>
+          <div class="menu-separator" role="separator"></div>
+          <div role="group" aria-labelledby="scene-recents-title">
+            <p id="scene-recents-title" class="menu-heading" aria-hidden="true">Récents</p>
+            <div id="scene-recents"></div>
+          </div>
         </div>
-        <label class="file-button" for="scene-file"><span class="upload-symbol" aria-hidden="true"></span>Ouvrir un GLB</label>
-        <input id="scene-file" type="file" accept=".glb,model/gltf-binary">
-      </fieldset>
+        <input id="scene-file" class="sr-only" type="file" accept=".glb,model/gltf-binary" tabindex="-1" aria-hidden="true">
+      </div>
 
       <nav id="view-tabs" class="view-tabs" aria-label="Vues de l’outil" role="tablist">
+        <span class="selection-indicator" aria-hidden="true"></span>
         <button id="tab-reprojected" type="button" role="tab" aria-selected="true" aria-controls="stereo-panel" data-view="reprojected">Vue reprojetée</button>
-        <button id="tab-direct" type="button" role="tab" aria-selected="false" aria-controls="stereo-panel" data-view="direct" tabindex="-1">Rendu direct</button>
         <button id="tab-scene" type="button" role="tab" aria-selected="false" aria-controls="scene-panel" data-view="scene" tabindex="-1">Scène 3D</button>
       </nav>
 
       <div class="system-controls">
         <div class="backend" role="status" data-state="pending">
-          <span class="backend-dot" aria-hidden="true"></span><span id="backend">WebGPU · initialisation</span>
+          <span class="backend-dot" aria-hidden="true"></span><span class="backend-name">WebGPU</span> <span id="backend" class="backend-state">initialisation</span>
         </div>
-        <button id="fullscreen" class="fullscreen" type="button" aria-pressed="false" aria-label="Plein écran" title="Plein écran" hidden>⛶</button>
+        <button id="fullscreen" class="fullscreen" type="button" aria-pressed="false" aria-label="Plein écran" title="Plein écran" hidden>
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6 M10 2.5h3.5V6 M13.5 10v3.5H10 M6 13.5H2.5V10"/></svg>
+        </button>
       </div>
     </header>
 
@@ -51,7 +60,10 @@
           <div class="control-group los-controls">
             <div class="control-heading">
               <h2>Ligne de visée</h2>
-              <button id="reset" type="button" class="text-button">Centrer</button>
+              <button id="reset" type="button" class="text-button icon-button">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 1v3.5 M8 11.5V15 M1 8h3.5 M11.5 8H15"/></svg>
+                Centrer
+              </button>
             </div>
             <div class="angle-fields">
               <label>Lacet <span><input id="yaw" type="number" value="0" min="-180" max="180" step="0.1"><span aria-hidden="true">°</span></span></label>
@@ -63,17 +75,20 @@
             <label for="baseline">Écart interoculaire</label>
             <div class="baseline"><input id="baseline" type="number" value="63" min="0" max="200" step="1"><span aria-hidden="true">mm</span></div>
           </div>
-          <div class="control-group reprojection-timing">
-            <label class="reprojection-timing-toggle">
-              <input id="reprojection-timing" type="checkbox" aria-describedby="reprojection-timing-detail" disabled>
-              Recadrage + warping
-            </label>
-            <div class="reprojection-timing-readout">
-              <span id="reprojection-timing-detail">GPU · 2 × 1920 × 1080</span>
-              <output id="reprojection-time" aria-label="Durée GPU des deux yeux" aria-live="off">—</output>
+          <section id="gpu-timing" class="control-group gpu-timing" data-state="pending" aria-labelledby="gpu-timing-title">
+            <div class="control-heading">
+              <h2 id="gpu-timing-title">Temps de calcul GPU</h2>
+              <span class="gpu-live"><span class="gpu-live-dot" aria-hidden="true"></span>En direct</span>
             </div>
-          </div>
-          <p class="hint">Glisser sur <span class="map-hint">la carte ou </span>une trame pour orienter la ligne de visée.</p>
+            <p class="gpu-reading">
+              <output id="gpu-time" class="gpu-time" aria-label="Durée GPU du recadrage et du warping des deux trames, en millisecondes" aria-live="off">—</output>
+              <span class="gpu-unit">ms</span>
+              <span id="gpu-budget" class="gpu-budget">/ 16,7 ms · 60 Hz</span>
+            </p>
+            <div id="gpu-gauge" class="gpu-gauge" role="meter" aria-label="Part du budget d’image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="gpu-gauge-fill"></span></div>
+            <p id="gpu-stats" class="gpu-stats">moy. — · max —</p>
+          </section>
+          <p class="hint">Glisser dans les vues pour orienter la ligne de visée.</p>
         </fieldset>
       </aside>
 
@@ -85,15 +100,20 @@
               <span id="projection-kind">Cubemap</span>
             </div>
             <div class="projection-actions">
-              <p class="projection-legend">Champ de la caméra</p>
-              <label class="projection-angle-circles"><input id="projection-angle-circles" type="checkbox">Repères d’angle</label>
-              <button id="projection-density" class="text-button projection-density-toggle" type="button" aria-pressed="false" aria-controls="projection-map projection-density-legend" disabled>Densité</button>
-              <fieldset id="projection-eyes" class="projection-eyes" disabled>
+              <fieldset id="projection-eyes" class="segmented" disabled>
                 <legend class="sr-only">Œil affiché sur la carte</legend>
+                <span class="selection-indicator" aria-hidden="true"></span>
                 <label><input type="radio" name="projection-eye" value="left" checked><span>Œil gauche</span></label>
-                <span aria-hidden="true">/</span>
                 <label><input type="radio" name="projection-eye" value="right"><span>Œil droit</span></label>
               </fieldset>
+              <span class="actions-divider" aria-hidden="true"></span>
+              <button id="projection-fov" class="pill-toggle" type="button" aria-pressed="true" aria-controls="projection-outline">
+                <span class="fov-swatch" aria-hidden="true"></span>Champ caméra
+              </button>
+              <button id="projection-density" class="pill-toggle" type="button" aria-pressed="false" aria-controls="projection-map projection-density-legend" disabled>
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>
+                Densité de pixels
+              </button>
             </div>
           </div>
           <div class="projection-area">
@@ -133,8 +153,8 @@
         </div>
       </section>
 
-      <section id="scene-panel" class="scene-panel surface" role="tabpanel" aria-labelledby="tab-scene" data-camera-mode="orbit" hidden>
-        <div id="scene-viewport" class="scene-viewport" tabindex="0" aria-label="Caméra libre dans la scène 3D" aria-describedby="scene-orbit-gestures"></div>
+      <section id="scene-panel" class="scene-panel surface" role="tabpanel" aria-labelledby="tab-scene" hidden>
+        <div id="scene-viewport" class="scene-viewport" tabindex="0" aria-label="Caméra libre dans la scène 3D" aria-describedby="scene-gestures"></div>
         <div class="scene-hud scene-legend">
           <strong>Caméra libre</strong>
           <span><span class="eye-dot left" aria-hidden="true"></span>Œil gauche</span>
@@ -142,10 +162,11 @@
         </div>
         <div class="scene-hud scene-los"><span>Ligne de visée</span><output id="scene-los" aria-label="Lacet, tangage et roulis">0° · 0° · 0°</output></div>
         <div class="scene-hud scene-actions">
-          <button id="scene-reset" type="button" class="text-button" disabled><span aria-hidden="true">↶</span> Recentrer</button>
-          <button id="scene-explore" type="button" class="text-button" disabled>Depuis le centre</button>
-          <span id="scene-orbit-gestures" class="scene-gestures">Glisser pour orbiter · Maj + glisser pour déplacer · Molette pour zoomer</span>
-          <span id="scene-walk-gestures" class="scene-gestures" hidden>Glisser pour regarder · ZQSD, WASD ou flèches pour se déplacer · Espace et Maj pour monter ou descendre</span>
+          <button id="scene-reset" type="button" class="text-button icon-button" disabled>
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5v3h3 M3.4 7.25A5 5 0 1 1 4.6 11.6"/></svg>
+            Recentrer
+          </button>
+          <span id="scene-gestures" class="scene-gestures"><span>Glisser : orbiter</span> <span>Maj + glisser : déplacer</span> <span>Molette : zoom</span></span>
         </div>
       </section>
       <p id="render-status" class="render-status" role="status">Initialisation du rendu…</p>

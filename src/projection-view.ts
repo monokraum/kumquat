@@ -1,6 +1,6 @@
 import type { LineOfSight } from './camera'
 import { createProjectionDensityTile } from './projection-density'
-import { projectionAngleCircles, projectionFootprint } from './projection-footprint'
+import { projectionFootprint } from './projection-footprint'
 import {
   CUBE_CROSS, hasCubeFaces, PREVIEW_FACE_SIZE, PREVIEW_HEIGHT, PREVIEW_WIDTH, PROJECTION_MAP_LABELS,
   STEREOGRAPHIC_PREVIEW_RADIUS,
@@ -13,7 +13,7 @@ interface PreviewSettings {
   eye: Eye
   revision: number
   los: LineOfSight
-  showAngleCircles: boolean
+  showFov: boolean
   showDensity: boolean
 }
 
@@ -30,7 +30,6 @@ export function createProjectionView(
   let generation = 0
   let reading = false
   let pending: { settings: PreviewSettings; generation: number; read: ReturnType<typeof createProjectionReadback> } | undefined
-  const angleCircles = new Map<Projection, ReturnType<typeof projectionAngleCircles>>()
   const densityTiles = new Map<Projection, ImageData>()
 
   function strokePaths(paths: ReturnType<typeof projectionFootprint>, color: string) {
@@ -47,8 +46,9 @@ export function createProjectionView(
     overlay.stroke()
   }
 
-  function drawOutline({ projection, los, showAngleCircles }: PreviewSettings) {
+  function drawOutline({ projection, los, showFov }: PreviewSettings) {
     overlay.clearRect(0, 0, outline.width, outline.height)
+    if (!showFov) return
     overlay.save()
     if (hasCubeFaces(projection)) {
       overlay.beginPath()
@@ -67,14 +67,6 @@ export function createProjectionView(
     }
     overlay.lineCap = 'round'
     overlay.lineJoin = 'round'
-    if (showAngleCircles) {
-      let paths = angleCircles.get(projection)
-      if (!paths) {
-        paths = projectionAngleCircles(projection)
-        angleCircles.set(projection, paths)
-      }
-      strokePaths(paths, '#ffd07d')
-    }
     strokePaths(projectionFootprint(projection, los), '#9af2d8')
     overlay.restore()
   }

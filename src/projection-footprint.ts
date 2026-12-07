@@ -10,8 +10,6 @@ interface Point {
 }
 
 const edgeRays = imageBorderRays()
-const angleCircleCenters = [[0, 0], [0, 60], [35, -50], [90, 25], [145, 25], [-155, -30]] as const
-const angleCircleRadius = Math.PI / 30
 
 function cubemapEdge(start: Vector3, end: Vector3, faceIndex: number, equiangular: boolean): Point[] {
   const { forward, right, up } = FACES[faceIndex]
@@ -165,17 +163,4 @@ function projectClosedPath(projection: Projection, rays: Vector3[]): Point[][] {
 export function projectionFootprint(projection: Projection, los: LineOfSight): Point[][] {
   const rotation = orientationFor(los)
   return projectClosedPath(projection, edgeRays.map((ray) => ray.clone().applyQuaternion(rotation)))
-}
-
-export function projectionAngleCircles(projection: Projection): Point[][] {
-  const radius = Math.sin(angleCircleRadius)
-  const depth = -Math.cos(angleCircleRadius)
-  return angleCircleCenters.flatMap(([yaw, pitch]) => {
-    const rotation = orientationFor({ yaw, pitch, roll: 0 })
-    const rays = Array.from({ length: 48 }, (_, index) => {
-      const angle = index * 2 * Math.PI / 48
-      return new Vector3(radius * Math.cos(angle), radius * Math.sin(angle), depth).applyQuaternion(rotation)
-    })
-    return projectClosedPath(projection, rays)
-  })
 }

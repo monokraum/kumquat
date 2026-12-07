@@ -7,7 +7,7 @@ Afficher la projection utilisée par la reprojection et permettre de situer et d
 
 ### Requirement: Aperçu par œil dans la page de comparaison
 
-L’onglet Vue reprojetée SHALL afficher la carte au-dessus des deux trames. La carte de l’œil choisi SHALL prendre la forme d’un panorama équirectangulaire, de six faces dépliées en croix pour la cubemap et l’EAC, d’une carte carrée pour l’octaédrique, ou de deux disques avant et arrière pour la stéréographique. L’œil gauche SHALL être sélectionné par défaut.
+L’onglet Vue reprojetée SHALL afficher la carte au-dessus des deux trames. La carte de l’œil choisi SHALL prendre la forme d’un panorama équirectangulaire, de six faces dépliées en croix pour la cubemap et l’EAC, d’une carte carrée pour l’octaédrique, ou de deux disques avant et arrière pour la stéréographique. Un contrôle segmenté « Œil gauche / Œil droit » SHALL choisir l’œil affiché. L’œil gauche SHALL être sélectionné par défaut.
 
 #### Scenario: Ouverture de la scène de référence
 
@@ -21,7 +21,7 @@ L’onglet Vue reprojetée SHALL afficher la carte au-dessus des deux trames. La
 
 ### Requirement: Empreinte du champ de vision
 
-La carte SHALL tracer le contour du champ de vision à partir des paramètres de caméra du rendu et suivre le lacet, le tangage et le roulis. Le tracé SHALL suivre les raccords de la projection.
+La carte SHALL tracer le contour du champ de vision à partir des paramètres de caméra du rendu et suivre le lacet, le tangage et le roulis. Le tracé SHALL suivre les raccords de la projection. Un bouton « Champ caméra », actif par défaut, SHALL afficher ou masquer ce contour.
 
 #### Scenario: Visée sur une jonction de cubemap
 
@@ -48,6 +48,12 @@ La carte SHALL tracer le contour du champ de vision à partir des paramètres de
 - **WHEN** l’utilisateur modifie le roulis ou le tangage
 - **THEN** le contour suit l’orientation et le champ de la vue reprojetée.
 
+#### Scenario: Masquage du contour
+
+- **WHEN** l’utilisateur désactive le bouton Champ caméra
+- **THEN** le contour disparaît de la carte, le bouton annonce son état inactif
+- **AND** le glissement sur la carte et les deux trames continuent de suivre la visée.
+
 ### Requirement: Pilotage de la visée depuis la carte
 
 Dans chaque projection, glisser sur la carte SHALL modifier le lacet et le tangage selon le déplacement du pointeur. Le contour, les contrôles d’angle et les deux trames SHALL refléter la même visée pendant le geste. Le lacet SHALL se replier à ±180° et le tangage SHALL rester entre −90° et 90°.
@@ -73,16 +79,24 @@ Dans chaque projection, glisser sur la carte SHALL modifier le lacet et le tanga
 - **WHEN** l’utilisateur glisse sur la carte stéréographique et déplace la visée d’un hémisphère à l’autre
 - **THEN** les deux trames, les angles et le contour suivent la nouvelle visée.
 
-### Requirement: Repères de comparaison des angles
+### Requirement: Carte de densité angulaire
 
-La carte SHALL proposer une option « Repères d’angle » pour afficher les mêmes petits cercles de rayon angulaire constant sur chaque projection. Les repères SHALL rester fixes sur la sphère lors du déplacement de la ligne de visée.
+La Carte de projection SHALL proposer un bouton « Densité de pixels » qui affiche les pixels par stéradian de la projection sélectionnée, avec une légende en px/sr. Les cinq projections SHALL utiliser la même échelle et leur disposition habituelle. Le contour du champ de vision, s’il est affiché, le glissement et les deux rendus reprojetés SHALL rester utilisables dans ce mode.
 
-#### Scenario: Comparaison de la forme locale
+#### Scenario: Activation et retour à l’aperçu
 
-- **WHEN** l’utilisateur active les repères et passe du mode stéréographique au mode équirectangulaire
-- **THEN** les cercles sont ronds dans les disques stéréographiques et les repères proches des pôles sont étirés sur le panorama.
+- **WHEN** l’utilisateur active le bouton Densité de pixels dans la Carte de projection
+- **THEN** la carte affiche la densité avec une légende en px/sr et le bouton annonce son état actif
+- **AND** une seconde activation réaffiche l’image de l’œil sélectionné.
 
-#### Scenario: Désactivation des repères
+#### Scenario: Comparaison de deux répartitions
 
-- **WHEN** l’utilisateur désactive les repères d’angle
-- **THEN** le champ de vision reste visible et les repères disparaissent de la carte.
+- **WHEN** l’utilisateur passe de la cubemap au panorama équirectangulaire en mode densité
+- **THEN** l’échelle reste identique et la carte suit la projection sélectionnée
+- **AND** la cubemap montre une densité plus forte dans les coins des faces et le panorama une densité plus forte près des pôles.
+
+#### Scenario: Visée sur les disques stéréographiques
+
+- **WHEN** l’utilisateur active la densité stéréographique et déplace la visée à travers le raccord
+- **THEN** la densité reste fixe, les zones hors disque restent vides et le contour passe entre les deux disques
+- **AND** les deux trames suivent la nouvelle orientation.

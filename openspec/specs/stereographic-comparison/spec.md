@@ -1,7 +1,7 @@
 # stereographic-comparison Specification
 
 ## Purpose
-Comparer un encodage conforme de toute la sphère avec le rendu direct stéréo dans le livrable hors ligne.
+Comparer un encodage conforme de toute la sphère avec les autres projections stéréo dans le livrable hors ligne.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ La vue reprojetée SHALL proposer deux disques stéréographiques par œil, cent
 #### Scenario: Visée dans chaque hémisphère
 
 - **WHEN** l’utilisateur choisit Stéréographique et oriente la visée vers l’avant puis vers l’arrière
-- **THEN** les deux yeux montrent les repères correspondants et s’alignent sur le rendu direct de la scène active.
+- **THEN** les deux yeux montrent les repères correspondants, cadrés comme avec les autres projections pour la même visée.
 
 #### Scenario: Visée au raccord stéréographique
 

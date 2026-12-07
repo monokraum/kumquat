@@ -12,4 +12,4 @@ L’outil SHALL proposer une projection équirectangulaire par œil dans le parc
 #### Scenario: Vérification avec le livrable du MVP
 
 - **WHEN** l’utilisateur passe sur la projection équirectangulaire et vise de part et d’autre du raccord
-- **THEN** le repère arrière se prolonge au raccord et les vues directes correspondent toujours à la visée.
+- **THEN** le repère arrière se prolonge au raccord et les vues reprojetées correspondent toujours à la visée.
