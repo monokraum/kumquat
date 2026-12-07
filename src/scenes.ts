@@ -38,7 +38,7 @@ function builtinEntry(path: string, url: string): SceneEntry {
 }
 
 const builtinScenes = Object.entries(referenceFiles).map(([path, url]) => builtinEntry(path, url))
-export const defaultScene = builtinScenes.find(({ fileName }) => fileName === 'reference-scene.glb') ?? builtinScenes[0]
+export const defaultScene = builtinScenes.find(({ fileName }) => fileName === 'terrain-desert.glb') ?? builtinScenes[0]
 
 /** Scenes listed under « Récents »: opened scenes first, then the built-in scenes never opened. */
 export function createRecentScenes() {

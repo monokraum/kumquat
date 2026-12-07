@@ -10,7 +10,7 @@ Pour utiliser le serveur HTTP inclus, ouvrir un terminal dans le dossier `kumqua
 
 ## Utiliser le MVP
 
-La scène de calibration `reference-scene.glb` s’ouvre au démarrage. Le cartouche en haut à gauche affiche le fichier de la scène active et ouvre le menu de scène. **Ouvrir un fichier .glb…** charge un GLB autonome, comme le dépôt d’un fichier dans la zone principale. La section **Récents** liste les GLB intégrés, dont `canyon-stylise.glb`, et les fichiers ouverts depuis le chargement de la page, avec leur taille. Ces fichiers ne sont gardés qu’en mémoire et disparaissent au rechargement. L’application utilise les lumières du fichier quand elles sont présentes.
+Le terrain désert `terrain-desert.glb` s’ouvre au démarrage. La scène de calibration `reference-scene.glb` reste disponible pour les vérifications géométriques. Le cartouche en haut à gauche affiche le fichier de la scène active et ouvre le menu de scène. **Ouvrir un fichier .glb…** charge un GLB autonome, comme le dépôt d’un fichier dans la zone principale. La section **Récents** liste les GLB intégrés (`terrain-desert.glb`, `canyon-stylise.glb` et `reference-scene.glb`) et les fichiers ouverts depuis le chargement de la page, avec leur taille. Ces fichiers ne sont gardés qu’en mémoire et disparaissent au rechargement. L’application utilise les lumières du fichier quand elles sont présentes.
 
 Les onglets occupent la fenêtre sans défilement. Le bouton en haut à droite active le plein écran du navigateur.
 
@@ -33,7 +33,7 @@ Active **Densité de pixels** dans la carte pour comparer le nombre de pixels de
 
 ## Vérifier le poste cible
 
-1. Couper l’accès réseau externe, ouvrir `app/index.html` et contrôler **WebGPU actif**. Dans `edge://gpu` ou `chrome://gpu`, vérifier que WebGPU est **Hardware accelerated**.
+1. Couper l’accès réseau externe, ouvrir `app/index.html` et contrôler **WebGPU actif** et l’affichage du terrain désert. Dans `edge://gpu` ou `chrome://gpu`, vérifier que WebGPU est **Hardware accelerated**. Choisir ensuite `reference-scene.glb` dans les **Récents** pour les étapes 2 à 8.
 2. Dans **Vue reprojetée**, comparer les cinq projections de face, à 45° de lacet pour la jonction de cubemap et à 90° de tangage pour le pôle.
 3. Choisir **Équirectangulaire** et passer de 179° à −179° de lacet avec le tangage et le roulis à zéro. Le panneau violet arrière doit rester continu de part et d’autre du raccord.
 4. Recentrer la visée et régler l’écart interoculaire à zéro. Les vues des deux yeux doivent alors coïncider. Revenir à 63 mm pour retrouver la parallaxe de l’objet proche.
@@ -55,7 +55,7 @@ chromium --user-data-dir="$HOME/snap/chromium/common/kumquat-webgpu" \
   --disable-vulkan-surface http://127.0.0.1:8080
 ```
 
-Le profil dédié permet de lancer cette instance à côté d’un Chromium déjà ouvert. Le bandeau doit afficher **WebGPU actif**, puis les vues de la scène de référence doivent apparaître.
+Le profil dédié permet de lancer cette instance à côté d’un Chromium déjà ouvert. Le bandeau doit afficher **WebGPU actif**, puis les vues du terrain désert doivent apparaître.
 
 ## Préparer le livrable
 
