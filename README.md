@@ -31,8 +31,6 @@ Dans **Vue reprojetée**, le panneau **Temps de calcul GPU** mesure en permanenc
 
 Active **Densité de pixels** dans la carte pour comparer le nombre de pixels de texture par stéradian. L’échelle reste identique entre les cinq projections. Les teintes chaudes indiquent les zones les plus denses et la dernière couleur regroupe les valeurs à partir de deux millions de pixels par stéradian.
 
-Active **Densité** dans la carte pour comparer le nombre de pixels de texture par stéradian. L’échelle reste identique entre les cinq projections. Les teintes chaudes indiquent les zones les plus denses et la dernière couleur regroupe les valeurs à partir de deux millions de pixels par stéradian.
-
 ## Vérifier le poste cible
 
 1. Couper l’accès réseau externe, ouvrir `app/index.html` et contrôler **WebGPU actif** et l’affichage du terrain désert. Dans `edge://gpu` ou `chrome://gpu`, vérifier que WebGPU est **Hardware accelerated**. Choisir ensuite `reference-scene.glb` dans les **Récents** pour les étapes 2 à 8.
