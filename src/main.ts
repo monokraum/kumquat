@@ -3,7 +3,7 @@ import type { Scene } from 'three/webgpu'
 import { FRAME } from './camera'
 import type { LineOfSight } from './camera'
 import { createPipeline } from './pipeline'
-import type { FrameRegion, StereoView } from './pipeline'
+import type { FrameRegion } from './pipeline'
 import { isProjection } from './projection-layout'
 import type { Projection } from './projection-layout'
 import { createProjectionView } from './projection-view'
@@ -57,7 +57,7 @@ const projectionView = createProjectionView(
   element<HTMLCanvasElement>('projection-outline'),
   element('projection-status'),
 )
-type WorkspaceView = StereoView | 'scene'
+type WorkspaceView = 'reprojected' | 'scene'
 let view: WorkspaceView = 'reprojected'
 let renderer: WebGPURenderer | undefined
 let pipeline: ReturnType<typeof createPipeline> | undefined
@@ -99,14 +99,9 @@ function showView(next: WorkspaceView) {
   explorer?.setActive(view === 'scene')
   stereoPanel.hidden = view === 'scene'
   stereoControls.hidden = view === 'scene'
-  mapPanel.hidden = view !== 'reprojected'
-  projection.disabled = view !== 'reprojected'
+  mapPanel.hidden = view === 'scene'
+  projection.disabled = view === 'scene'
   element('projection-control').dataset.inactive = String(projection.disabled)
-  if (view !== 'scene') {
-    stereoPanel.setAttribute('aria-labelledby', `tab-${view}`)
-    const label = view === 'direct' ? 'Rendu direct' : 'Vue reprojetée'
-    document.querySelectorAll('.view-kind').forEach((node) => { node.textContent = label })
-  }
   for (const tab of tabs) {
     const selected = tab.dataset.view === view
     tab.setAttribute('aria-selected', String(selected))
@@ -195,18 +190,15 @@ function draw(activeScene: Scene) {
   const scaleX = width / surface.width
   const scaleY = height / surface.height
   const revision = pipeline.draw(activeScene, {
-    view,
     frames: [fitFrame(eyeFrames[0], surface, scaleX, scaleY), fitFrame(eyeFrames[1], surface, scaleX, scaleY)],
     projection: mode,
     los,
     baseline: gap,
   })
-  if (view === 'reprojected') {
-    const eye = previewEyes.querySelector<HTMLInputElement>('input:checked')?.value === 'right' ? 1 : 0
-    projectionKind.textContent = projection.selectedOptions[0].text
-    projectionView.update({ projection: mode, eye, revision, los, showAngleCircles: angleCircles.checked }, pipeline.readProjection)
-    updateReprojectionTiming(mode, los, revision)
-  }
+  const eye = previewEyes.querySelector<HTMLInputElement>('input:checked')?.value === 'right' ? 1 : 0
+  projectionKind.textContent = projection.selectedOptions[0].text
+  projectionView.update({ projection: mode, eye, revision, los, showAngleCircles: angleCircles.checked }, pipeline.readProjection)
+  updateReprojectionTiming(mode, los, revision)
 }
 
 function schedule() {

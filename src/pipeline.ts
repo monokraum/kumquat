@@ -2,12 +2,12 @@ import {
   Matrix3, Matrix4, MeshBasicNodeMaterial, NearestFilter, PerspectiveCamera, QuadMesh, RenderTarget, Vector3, Vector4,
 } from 'three/webgpu'
 import type { Scene, WebGPURenderer } from 'three/webgpu'
-import { Fn, If, ivec2, screenCoordinate, textureLoad, uniform, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, If, screenCoordinate, uniform, vec2, vec3, vec4 } from 'three/tsl'
 import {
   EAC_COLUMNS, equiangularCapture, equiangularSampler, OCTAHEDRAL_SIZE, octahedralDirection, octahedralSampler,
   PROJECTION_SOURCE_SIZE,
 } from './advanced-projections'
-import { createReferenceCamera, eyeOffset, FACES, FRAME, IMAGE, orientationFor } from './camera'
+import { eyeOffset, FACES, FRAME, IMAGE, orientationFor } from './camera'
 import type { LineOfSight } from './camera'
 import { STEREOGRAPHIC_DISK_SIZE } from './projection-layout'
 import type { Projection } from './projection-layout'
@@ -16,11 +16,9 @@ import { cubemapSampler, FACE_SIZE, panoramaDirection, PANORAMA, panoramaSampler
 import { stereographicDirection, stereographicSampler } from './stereographic-projection'
 
 type ShaderValue = ReturnType<typeof vec3>
-export type StereoView = 'reprojected' | 'direct'
 export type FrameRegion = [x: number, y: number, width: number, height: number]
 
 interface RenderSettings {
-  view: StereoView
   frames: [FrameRegion, FrameRegion]
   projection: Projection
   los: LineOfSight
@@ -62,7 +60,6 @@ function createEye() {
       octahedral: octahedralSampler(octahedral.texture),
       stereographic: stereographicSampler(stereographic.texture),
     },
-    reference: target(IMAGE.width * 2, IMAGE.height * 2),
   }
 }
 
@@ -92,7 +89,6 @@ export function createPipeline(renderer: WebGPURenderer) {
     stereographic: stereographicMaterial,
   }
   const faceCamera = new PerspectiveCamera(90, 1, 0.01, 10_000)
-  const directCamera = createReferenceCamera()
   const center = new Vector3()
   const look = new Vector3()
   const rotationMatrix = new Matrix4()
@@ -102,21 +98,10 @@ export function createPipeline(renderer: WebGPURenderer) {
   let captureBaseline: number | undefined
   let captureRevision = 0
   const captured = new Set<Projection>()
-  let directScene: Scene | undefined
-  let directBaseline: number | undefined
-  let directLos: LineOfSight | undefined
   let timingTarget: RenderTarget | undefined
 
-  function createComposite(mode: 'direct' | Projection) {
+  function createComposite(mode: Projection) {
     const sampleEye = eyes.map((eye) => Fn<[ShaderValue]>(([pixel]) => {
-      if (mode === 'direct') {
-        const first = ivec2(pixel.mul(2))
-        const reference = eye.reference.texture
-        return textureLoad(reference, first)
-          .add(textureLoad(reference, first.add(ivec2(1, 0))))
-          .add(textureLoad(reference, first.add(ivec2(0, 1))))
-          .add(textureLoad(reference, first.add(ivec2(1, 1)))).mul(0.25)
-      }
       // Pixel centers use integer image coordinates and +Y points up in the camera.
       const ray = vec3(pixel.x.sub(IMAGE.cx).div(IMAGE.focal), pixel.y.negate().add(IMAGE.cy).div(IMAGE.focal), -1)
       return eye.samplers[mode](viewRotation.mul(ray).normalize())
@@ -144,7 +129,6 @@ export function createPipeline(renderer: WebGPURenderer) {
   }
 
   const composites = {
-    direct: createComposite('direct'),
     cubemap: createComposite('cubemap'),
     equirectangular: createComposite('equirectangular'),
     equiangular: createComposite('equiangular'),
@@ -195,28 +179,13 @@ export function createPipeline(renderer: WebGPURenderer) {
     captured.add(projection)
   }
 
-  function draw(scene: Scene, { view, frames, projection, los, baseline }: RenderSettings) {
-    const orientation = orientationFor(los)
-    const direct = view === 'direct'
-    if (!direct) {
-      captureProjection(scene, projection, baseline)
-      viewRotation.value.setFromMatrix4(rotationMatrix.makeRotationFromQuaternion(orientation))
-    } else if (scene !== directScene || baseline !== directBaseline || los.yaw !== directLos?.yaw
-      || los.pitch !== directLos.pitch || los.roll !== directLos.roll) {
-      directCamera.quaternion.copy(orientation)
-      eyes.forEach((eye, index) => {
-        directCamera.position.set(eyeOffset(index, baseline), 0, 0)
-        renderer.setRenderTarget(eye.reference)
-        renderer.render(scene, directCamera)
-      })
-      directScene = scene
-      directBaseline = baseline
-      directLos = { ...los }
-    }
+  function draw(scene: Scene, { frames, projection, los, baseline }: RenderSettings) {
+    captureProjection(scene, projection, baseline)
+    viewRotation.value.setFromMatrix4(rotationMatrix.makeRotationFromQuaternion(orientationFor(los)))
 
     frames.forEach((frame, index) => frameRegions[index].value.set(...frame))
     renderer.setRenderTarget(null)
-    quad.material = composites[direct ? 'direct' : projection]
+    quad.material = composites[projection]
     quad.render(renderer)
     return captureRevision
   }

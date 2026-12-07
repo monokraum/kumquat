@@ -1,6 +1,6 @@
 # Kumquat · Projection DAS
 
-Kumquat compare cinq projections sphériques au rendu direct d’une scène GLB locale dans Edge ou Chrome.
+Kumquat compare cinq projections sphériques d’une scène GLB locale dans Edge ou Chrome.
 
 ## Lancer le livrable hors ligne
 
@@ -14,11 +14,10 @@ La scène de calibration s’ouvre au démarrage. Le sélecteur de scènes de r�
 
 Les onglets occupent la fenêtre sans défilement. Le bouton en haut à droite active le plein écran du navigateur.
 
-- **Vue reprojetée** affiche la carte et le champ de vision au-dessus des deux trames par œil, gauche puis droite. La carte s’ouvre sur l’œil gauche. Glisser directement sur la carte règle la visée et actualise les deux trames.
-- **Rendu direct** affiche les deux rendus directs suréchantillonnés. Les réglages de visée et d’écart interoculaire sont communs aux deux onglets. Régler la visée au clavier ou en glissant sur une trame. Un lacet positif vise vers la droite et un tangage positif vers le haut.
+- **Vue reprojetée** affiche la carte et le champ de vision au-dessus des deux trames par œil, gauche puis droite. La carte s’ouvre sur l’œil gauche. Glisser directement sur la carte règle la visée et actualise les deux trames. Régler aussi la visée au clavier ou en glissant sur une trame. Un lacet positif vise vers la droite et un tangage positif vers le haut.
 - **Scène 3D** affiche la scène et les deux volumes de visée en vue globale. Glisser pour orbiter, tenir Maj en glissant pour déplacer la caméra, utiliser la molette pour zoomer. Choisir **Depuis le centre** pour regarder dans toutes les directions en glissant et se déplacer avec les flèches, **ZQSD** ou **WASD**. **Espace** et **Maj** règlent la hauteur. **Recentrer** réinitialise la caméra dans le mode actif et **Vue globale** revient à l’orbite. La caméra d’inspection est indépendante des caméras d’analyse.
 
-L’image active de 1600 × 1024 est centrée dans une trame de 1920 × 1080. Les aperçus conservent ce rapport d’aspect. L’écart interoculaire par défaut est de 63 mm. Le rendu direct utilise quatre échantillons par pixel.
+L’image active de 1600 × 1024 est centrée dans une trame de 1920 × 1080. Les aperçus conservent ce rapport d’aspect. L’écart interoculaire par défaut est de 63 mm.
 
 Dans **Vue reprojetée**, coche **Recadrage + warping** pour mesurer en millisecondes la passe GPU des deux trames de 1920 × 1080. La mesure se rafraîchit quand la visée ou la projection change. Cette passe rejoue la reprojection sur une cible hors écran avec les textures déjà calculées. La commande dépend de la capacité WebGPU `timestamp-query`.
 
@@ -35,11 +34,11 @@ Active **Repères d’angle** dans la carte pour afficher les mêmes cercles de 
 ## Vérifier le poste cible
 
 1. Couper l’accès réseau externe, ouvrir `app/index.html` et contrôler **WebGPU actif**. Dans `edge://gpu` ou `chrome://gpu`, vérifier que WebGPU est **Hardware accelerated**.
-2. Comparer les onglets **Vue reprojetée** et **Rendu direct** de face, à 45° de lacet pour la jonction de cubemap et à 90° de tangage pour le pôle.
+2. Dans **Vue reprojetée**, comparer les cinq projections de face, à 45° de lacet pour la jonction de cubemap et à 90° de tangage pour le pôle.
 3. Choisir **Équirectangulaire** et passer de 179° à −179° de lacet avec le tangage et le roulis à zéro. Le panneau violet arrière doit rester continu de part et d’autre du raccord.
 4. Recentrer la visée et régler l’écart interoculaire à zéro. Les vues des deux yeux doivent alors coïncider. Revenir à 63 mm pour retrouver la parallaxe de l’objet proche.
 5. Dans la carte de projection, sélectionner l’œil droit. Vérifier que le contour passe sur deux faces en cubemap à 45° de lacet, puis apparaît sur les deux bords du panorama à 179° en équirectangulaire.
-6. Ouvrir **Scène 3D**. Tester les mouvements de caméra et le recentrage, puis revenir dans un onglet stéréo pour retrouver les réglages d’analyse.
+6. Ouvrir **Scène 3D**. Tester les mouvements de caméra et le recentrage, puis revenir dans **Vue reprojetée** pour retrouver les réglages d’analyse.
 7. Choisir **Cubemap équiangulaire (EAC)** et vérifier le raccord à 45° de lacet. Choisir **Octaédrique**, viser à 179° de lacet puis glisser sur la carte. Le contour arrière se répartit près des coins du carré et les deux trames suivent la visée.
 8. Choisir **Stéréographique** et passer de 85° à 95° de lacet. Le contour se répartit entre les deux disques et les trames suivent le mouvement. Active **Repères d’angle** et compare le repère à 60° de tangage au même repère en équirectangulaire.
 9. Choisir **Canyon stylisé**, ouvrir **Scène 3D**, puis **Depuis le centre**. Regarder des deux côtés puis derrière soi en glissant. Avancer au clavier, se recentrer et revenir à la vue globale pour retrouver les volumes de visée.
