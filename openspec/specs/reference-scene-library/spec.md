@@ -1,7 +1,7 @@
 # reference-scene-library Specification
 
 ## Purpose
-Fournir plusieurs scènes GLB intégrées pour tester la géométrie et l’éclairage des deux rendus.
+Fournir plusieurs scènes GLB intégrées pour tester la géométrie et l’éclairage des rendus reprojetés.
 
 ## Requirements
 
@@ -16,12 +16,12 @@ Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable 
 
 ### Requirement: Éclairage intégré aux GLB
 
-Le rendu direct et la capture de projection SHALL utiliser les lumières intégrées au GLB. Les repères de calibration conservent leurs matériaux non éclairés. Un GLB dépourvu de lumière reçoit un éclairage par défaut.
+La capture de projection SHALL utiliser les lumières intégrées au GLB. Les repères de calibration conservent leurs matériaux non éclairés. Un GLB dépourvu de lumière reçoit un éclairage par défaut.
 
 #### Scenario: Comparaison des matériaux éclairés
 
 - **WHEN** le studio ou la scène de calibration est chargé
-- **THEN** les matériaux éclairés montrent le relief produit par les lumières du fichier dans les deux branches de rendu.
+- **THEN** les matériaux éclairés montrent le relief produit par les lumières du fichier dans les vues reprojetées des deux yeux.
 
 #### Scenario: Import d’un GLB sans lumière
 

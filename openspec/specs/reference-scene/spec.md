@@ -1,7 +1,7 @@
 # reference-scene Specification
 
 ## Purpose
-Fournir un jeu d’essai reproductible pour comparer les rendus direct et reprojeté du MVP.
+Fournir un jeu d’essai reproductible pour comparer les projections du MVP.
 
 ## Requirements
 

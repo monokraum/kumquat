@@ -18,4 +18,4 @@ Le projet SHALL fournir une scène Canyon stylisé générée avec Three.js et s
 #### Scenario: Chargement dans les vues stéréo
 
 - **WHEN** l’utilisateur sélectionne Canyon stylisé dans le livrable décompressé hors ligne
-- **THEN** le canyon se charge dans la Vue reprojetée, le Rendu direct et l’onglet Scène 3D sans requête réseau.
+- **THEN** le canyon se charge dans la Vue reprojetée et l’onglet Scène 3D sans requête réseau.

@@ -7,12 +7,12 @@ Comparer deux répartitions supplémentaires des pixels sur la sphère avec les 
 
 ### Requirement: Comparaison cubemap équiangulaire et octaédrique
 
-La vue reprojetée SHALL proposer la cubemap équiangulaire à six faces de 1024 × 1024 et la projection octaédrique carrée de 2508 × 2508, par œil. Ces modes SHALL utiliser les paramètres de caméra et la visée communs au rendu direct et rester disponibles dans le livrable hors ligne.
+La vue reprojetée SHALL proposer la cubemap équiangulaire à six faces de 1024 × 1024 et la projection octaédrique carrée de 2508 × 2508, par œil. Ces modes SHALL utiliser les paramètres de caméra et la visée communs aux autres projections et rester disponibles dans le livrable hors ligne.
 
 #### Scenario: Sélection des nouvelles projections
 
 - **WHEN** l’utilisateur sélectionne l’EAC ou l’octaédrique dans le livrable hors ligne
-- **THEN** les deux yeux affichent la scène active depuis la carte choisie, avec la même visée et le même cadrage que le rendu direct.
+- **THEN** les deux yeux affichent la scène active depuis la carte choisie, avec la même visée et le même cadrage que la cubemap.
 
 #### Scenario: Visée de part et d’autre d’un raccord
 

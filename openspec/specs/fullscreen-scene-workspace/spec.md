@@ -7,13 +7,19 @@ Consulter les rendus stéréo et explorer la scène analysée dans un espace de 
 
 ### Requirement: Vues par onglets dans la fenêtre
 
-L’application SHALL occuper la fenêtre sans défilement, proposer les onglets Vue reprojetée, Rendu direct et Scène 3D et ouvrir la Vue reprojetée par défaut. La sélection de la scène et le diagnostic WebGPU SHALL être accessibles depuis chaque onglet. Le contrôle plein écran SHALL utiliser le mode du navigateur lorsqu’il est disponible.
+L’application SHALL occuper la fenêtre sans défilement, proposer les onglets Vue reprojetée et Scène 3D et ouvrir la Vue reprojetée par défaut. Elle SHALL ne proposer aucun onglet de rendu direct. La sélection de la scène et le diagnostic WebGPU SHALL être accessibles depuis chaque onglet. Le contrôle plein écran SHALL utiliser le mode du navigateur lorsqu’il est disponible.
 
 #### Scenario: Affichage des deux branches stéréo
 
-- **WHEN** l’utilisateur passe de Vue reprojetée à Rendu direct
-- **THEN** la carte et les deux trames reprojetées laissent place aux deux trames directes disposées côte à côte
+- **WHEN** l’utilisateur passe de Vue reprojetée à Scène 3D puis revient à Vue reprojetée
+- **THEN** la carte et les trames reprojetées de l’œil gauche et de l’œil droit sont de nouveau affichées
 - **AND** la ligne de visée, l’écart interoculaire et la projection choisie sont conservés.
+
+#### Scenario: Onglets disponibles
+
+- **WHEN** l’application est ouverte
+- **THEN** la barre d’onglets présente seulement Vue reprojetée et Scène 3D
+- **AND** la navigation au clavier entre les onglets passe de l’un à l’autre.
 
 #### Scenario: Cartouche de scène commun aux onglets
 
@@ -40,7 +46,7 @@ L’onglet Scène 3D SHALL afficher la scène chargée avec une caméra d’insp
 
 - **WHEN** l’utilisateur charge une autre scène ou actionne Recentrer en vue globale
 - **THEN** la caméra d’inspection cadre la scène active
-- **AND** les repères affichent les centres et la visée configurés dans les onglets stéréo.
+- **AND** les repères affichent les centres et la visée configurés dans la Vue reprojetée.
 
 ### Requirement: Exploration depuis le centre
 

@@ -25,6 +25,7 @@ Aucune.
 - `stereographic-comparison` : l’alignement se vérifie sur la ligne de visée et non plus sur le rendu direct.
 - `advanced-projection-comparison` : la caméra, la visée et le cadrage sont ceux des autres projections.
 - `stylized-canyon-reference` : le canyon se charge dans la Vue reprojetée et la Scène 3D.
+- `reference-scene-library` : l’éclairage intégré au GLB ne concerne plus que la capture de projection.
 
 ## Impact
 
