@@ -1,7 +1,7 @@
 # advanced-projection-comparison Specification
 
 ## Purpose
-Comparer deux répartitions supplémentaires des pixels sur la sphère avec le rendu direct de la scène pour chaque œil.
+Comparer deux répartitions supplémentaires des pixels sur la sphère avec les autres projections de la scène pour chaque œil.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # stereographic-comparison Specification
 
 ## Purpose
-Comparer un encodage conforme de toute la sphère avec le rendu direct stéréo dans le livrable hors ligne.
+Comparer un encodage conforme de toute la sphère avec les autres projections stéréo dans le livrable hors ligne.
 
 ## Requirements
 
