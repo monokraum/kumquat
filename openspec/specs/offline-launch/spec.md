@@ -12,7 +12,7 @@ Le projet SHALL fournir un dossier précompilé transférable qui se lance en ou
 #### Scenario: Ouverture depuis un fichier local
 
 - **WHEN** l’utilisateur ouvre `app/index.html` depuis le dossier décompressé dans un navigateur compatible WebGPU, avec accès externe coupé et sans serveur local
-- **THEN** la scène de calibration se charge et le diagnostic affiche le backend actif.
+- **THEN** le terrain désert se charge et le diagnostic affiche le backend actif.
 
 #### Scenario: Chargement des scènes depuis un fichier local
 
