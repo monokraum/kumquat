@@ -7,7 +7,6 @@ const referenceFiles = import.meta.glob<string>('../references/*.glb', {
 const referenceNames: Record<string, string> = {
   'canyon-stylise': 'Canyon stylisé',
   'reference-scene': 'Scène de calibration',
-  'studio-eclaire': 'Studio éclairé',
 }
 
 export const referenceScenes = Object.entries(referenceFiles).map(([path, url]) => {

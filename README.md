@@ -10,7 +10,7 @@ Pour utiliser le serveur HTTP inclus, ouvrir un terminal dans le dossier `kumqua
 
 ## Utiliser le MVP
 
-La scène de calibration s’ouvre au démarrage. Le sélecteur de scènes de référence donne aussi accès au **Studio éclairé** et au **Canyon stylisé**. Utiliser **Ouvrir un GLB** ou déposer un fichier dans la zone principale pour charger un GLB autonome. L’application utilise les lumières du fichier quand elles sont présentes.
+La scène de calibration s’ouvre au démarrage. Le sélecteur de scènes de référence donne aussi accès au **Canyon stylisé**. Utiliser **Ouvrir un GLB** ou déposer un fichier dans la zone principale pour charger un GLB autonome. L’application utilise les lumières du fichier quand elles sont présentes.
 
 Les onglets occupent la fenêtre sans défilement. Le bouton en haut à droite active le plein écran du navigateur.
 
