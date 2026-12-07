@@ -12,8 +12,8 @@ Le projet SHALL fournir une scène Canyon stylisé générée avec Three.js et s
 
 #### Scenario: Exploration des quatre directions
 
-- **WHEN** l’utilisateur choisit Canyon stylisé et tourne sur place depuis le centre
-- **THEN** la caméra montre du terrain et des reliefs en avant, sur les côtés et en arrière.
+- **WHEN** l’utilisateur choisit Canyon stylisé et oriente la ligne de visée vers l’avant, les côtés puis l’arrière
+- **THEN** les trames reprojetées montrent du terrain et des reliefs dans chacune de ces directions.
 
 #### Scenario: Chargement dans les vues stéréo
 

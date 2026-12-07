@@ -7,7 +7,7 @@ Fournir plusieurs scènes GLB intégrées pour tester la géométrie et l’écl
 
 ### Requirement: Scènes incluses dans le livrable
 
-Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable SHALL contenir ces GLB autonomes et les proposer dans le sélecteur de scènes de référence. La scène de calibration SHALL être chargée au démarrage.
+Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable SHALL contenir ces GLB autonomes et les proposer dans les Récents du menu de scène, sous leur nom de fichier. La scène de calibration SHALL être chargée au démarrage.
 
 #### Scenario: Choix hors ligne
 
@@ -16,8 +16,8 @@ Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable 
 
 #### Scenario: Scènes proposées
 
-- **WHEN** l’utilisateur ouvre le sélecteur de scènes de référence
-- **THEN** le sélecteur propose la Scène de calibration et le Canyon stylisé, sans Studio éclairé.
+- **WHEN** l’utilisateur ouvre le menu de scène avant tout import
+- **THEN** les Récents proposent `reference-scene.glb` et `canyon-stylise.glb` avec leur taille, sans Studio éclairé.
 
 ### Requirement: Éclairage intégré aux GLB
 
