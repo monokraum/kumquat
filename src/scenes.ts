@@ -4,25 +4,71 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 const referenceFiles = import.meta.glob<string>('../references/*.glb', {
   eager: true, import: 'default', query: '?url',
 })
-const referenceNames: Record<string, string> = {
-  'canyon-stylise': 'Canyon stylisé',
-  'reference-scene': 'Scène de calibration',
+
+export interface SceneEntry {
+  id: string
+  fileName: string
+  /** Size in bytes, unknown for a built-in scene until it has been read. */
+  size?: number
+  read(): Promise<ArrayBuffer>
 }
 
-export const referenceScenes = Object.entries(referenceFiles).map(([path, url]) => {
-  const id = path.slice(path.lastIndexOf('/') + 1, -'.glb'.length)
-  const name = id.replace(/[-_]+/g, ' ')
-  const label = Object.hasOwn(referenceNames, id)
-    ? referenceNames[id]
-    : name.slice(0, 1).toLocaleUpperCase('fr') + name.slice(1)
-  return { id, label, url }
-})
-export const defaultReference = referenceScenes.find(({ id }) => id === 'reference-scene') ?? referenceScenes[0]
+function builtinEntry(path: string, url: string): SceneEntry {
+  const fileName = path.slice(path.lastIndexOf('/') + 1)
+  let bytes: Promise<ArrayBuffer> | undefined
+  const entry: SceneEntry = {
+    id: `builtin:${fileName}`,
+    fileName,
+    read() {
+      // Built-in scenes are data URLs in the offline package. Keep the bytes once read.
+      bytes ??= fetch(url).then((response) => {
+        if (!response.ok) throw new Error('Le GLB de référence est indisponible.')
+        return response.arrayBuffer()
+      }).then((buffer) => {
+        entry.size = buffer.byteLength
+        return buffer
+      }).catch((error: unknown) => {
+        bytes = undefined
+        throw error
+      })
+      return bytes
+    },
+  }
+  return entry
+}
 
-export async function referenceBytes(url: string) {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error('Le GLB de référence est indisponible.')
-  return response.arrayBuffer()
+const builtinScenes = Object.entries(referenceFiles).map(([path, url]) => builtinEntry(path, url))
+export const defaultScene = builtinScenes.find(({ fileName }) => fileName === 'reference-scene.glb') ?? builtinScenes[0]
+
+/** Scenes listed under « Récents »: opened scenes first, then the built-in scenes never opened. */
+export function createRecentScenes() {
+  const opened: SceneEntry[] = []
+  const imported = new Map<File, SceneEntry>()
+  let fileCount = 0
+
+  return {
+    list() {
+      return [...opened, ...builtinScenes.filter((entry) => !opened.includes(entry))]
+    },
+    fromFile(file: File) {
+      let entry = imported.get(file)
+      if (!entry) {
+        entry = { id: `file:${++fileCount}`, fileName: file.name, size: file.size, read: () => file.arrayBuffer() }
+        imported.set(file, entry)
+      }
+      return entry
+    },
+    /** Moves a successfully loaded scene to the top of the list. */
+    touch(entry: SceneEntry) {
+      const index = opened.indexOf(entry)
+      if (index >= 0) opened.splice(index, 1)
+      opened.unshift(entry)
+    },
+    /** Reads the built-in scenes whose size is still unknown. */
+    async measureBuiltins() {
+      await Promise.allSettled(builtinScenes.filter(({ size }) => size === undefined).map((entry) => entry.read()))
+    },
+  }
 }
 
 export async function readScene(bytes: ArrayBuffer) {

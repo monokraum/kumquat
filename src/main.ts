@@ -2,13 +2,17 @@ import { WebGPURenderer } from 'three/webgpu'
 import type { Scene } from 'three/webgpu'
 import { FRAME } from './camera'
 import type { LineOfSight } from './camera'
+import { createGpuTimingPanel, estimateRefreshRate } from './gpu-timing'
 import { createPipeline } from './pipeline'
 import type { FrameRegion } from './pipeline'
+import { projectionDensityGradient } from './projection-density'
 import { isProjection } from './projection-layout'
 import type { Projection } from './projection-layout'
 import { createProjectionView } from './projection-view'
 import { createSceneExplorer } from './scene-explorer'
-import { defaultReference, disposeScene, readScene, referenceBytes, referenceScenes } from './scenes'
+import { createSceneMenu } from './scene-menu'
+import { createRecentScenes, defaultScene, disposeScene, readScene } from './scenes'
+import type { SceneEntry } from './scenes'
 import './style.css'
 
 function element<T extends HTMLElement>(id: string) {
@@ -21,10 +25,9 @@ const workspace = element('workspace')
 const viewport = element('viewport')
 const status = element('render-status')
 const sceneName = element('scene-name')
-const sceneControls = element<HTMLFieldSetElement>('scene-controls')
+const sceneButton = element<HTMLButtonElement>('scene-button')
 const controls = element<HTMLFieldSetElement>('controls')
 const file = element<HTMLInputElement>('scene-file')
-const reference = element<HTMLSelectElement>('reference')
 const projection = element<HTMLSelectElement>('projection')
 const projectionKind = element('projection-kind')
 const yaw = element<HTMLInputElement>('yaw')
@@ -38,17 +41,14 @@ const mapViewport = element('projection-preview')
 const stereoCanvas = element('stereo-canvas')
 const eyeFrames = [element('frame-left'), element('frame-right')] as const
 const previewEyes = element<HTMLFieldSetElement>('projection-eyes')
-const angleCircles = element<HTMLInputElement>('projection-angle-circles')
-const timingToggle = element<HTMLInputElement>('reprojection-timing')
-const timingDetail = element('reprojection-timing-detail')
-const timingOutput = element<HTMLOutputElement>('reprojection-time')
+const fovToggle = element<HTMLButtonElement>('projection-fov')
+const densityToggle = element<HTMLButtonElement>('projection-density')
+const densityLegend = element('projection-density-legend')
+element('projection-density-ramp').style.backgroundImage = projectionDensityGradient
 const scenePanel = element('scene-panel')
 const sceneViewport = element('scene-viewport')
 const sceneLos = element('scene-los')
 const sceneReset = element<HTMLButtonElement>('scene-reset')
-const sceneExplore = element<HTMLButtonElement>('scene-explore')
-const orbitGestures = element('scene-orbit-gestures')
-const walkGestures = element('scene-walk-gestures')
 const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('#view-tabs [role=tab]'))
 const fullscreen = element<HTMLButtonElement>('fullscreen')
 const projectionView = createProjectionView(
@@ -57,22 +57,43 @@ const projectionView = createProjectionView(
   element<HTMLCanvasElement>('projection-outline'),
   element('projection-status'),
 )
+const timing = createGpuTimingPanel({
+  panel: element('gpu-timing'),
+  value: element<HTMLOutputElement>('gpu-time'),
+  budget: element('gpu-budget'),
+  gauge: element('gpu-gauge'),
+  fill: element('gpu-gauge-fill'),
+  stats: element('gpu-stats'),
+})
+const recentScenes = createRecentScenes()
+const sceneMenu = createSceneMenu({
+  root: element('scene-menu-root'),
+  button: sceneButton,
+  menu: element('scene-menu'),
+  openItem: element<HTMLButtonElement>('scene-open'),
+  recents: element('scene-recents'),
+  onOpen() {
+    renderSceneMenu()
+    void recentScenes.measureBuiltins().then(renderSceneMenu)
+  },
+  onOpenFile: () => file.click(),
+  onChoose: (entry) => void load(entry),
+})
 type WorkspaceView = 'reprojected' | 'scene'
 let view: WorkspaceView = 'reprojected'
 let renderer: WebGPURenderer | undefined
 let pipeline: ReturnType<typeof createPipeline> | undefined
 let explorer: ReturnType<typeof createSceneExplorer> | undefined
 let scene: Scene | undefined
-let activeReference = ''
+let activeScene: SceneEntry | undefined
 let loadVersion = 0
 let scheduled = false
+let timingAvailable = false
 let warpSample: { scope: string; angles: string } | undefined
 let timingPending = false
 let timingQueued = false
-
-for (const { id, label } of referenceScenes) {
-  reference.add(new Option(label, id))
-}
+let showDensity = false
+let showFov = true
 
 function message(text: string, error = false) {
   status.textContent = text
@@ -88,6 +109,10 @@ function numberValue(control: HTMLInputElement, fallback: number) {
   return Number.isFinite(value) ? Math.min(Number(control.max), Math.max(Number(control.min), value)) : fallback
 }
 
+function renderSceneMenu() {
+  sceneMenu.render(recentScenes.list(), activeScene?.id)
+}
+
 function showView(next: WorkspaceView) {
   if (next !== view) {
     endLosDrag()
@@ -101,7 +126,6 @@ function showView(next: WorkspaceView) {
   stereoControls.hidden = view === 'scene'
   mapPanel.hidden = view === 'scene'
   projection.disabled = view === 'scene'
-  element('projection-control').dataset.inactive = String(projection.disabled)
   for (const tab of tabs) {
     const selected = tab.dataset.view === view
     tab.setAttribute('aria-selected', String(selected))
@@ -124,16 +148,15 @@ function fitFrame(frame: HTMLElement, surface: DOMRect, scaleX: number, scaleY: 
 }
 
 const angleFormat = new Intl.NumberFormat('fr', { maximumFractionDigits: 1 })
-const millisecondsFormat = new Intl.NumberFormat('fr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function resetReprojectionTiming() {
   warpSample = undefined
   timingQueued = false
-  timingOutput.value = '—'
+  if (timingAvailable) timing.reset()
 }
 
 function updateReprojectionTiming(mode: Projection, los: LineOfSight, revision: number) {
-  if (!timingToggle.checked || timingToggle.disabled || !pipeline) return
+  if (!timingAvailable || !pipeline) return
   const scope = `${mode}:${revision}`
   const angles = `${los.yaw}:${los.pitch}:${los.roll}`
   if (warpSample?.scope !== scope) resetReprojectionTiming()
@@ -146,16 +169,15 @@ function updateReprojectionTiming(mode: Projection, los: LineOfSight, revision: 
   const sample = { scope, angles }
   warpSample = sample
   timingPending = true
-  if (timingOutput.value === '—') timingOutput.value = '…'
+  timing.pending()
   void pipeline.measureReprojection(mode).then((milliseconds) => {
     if (warpSample !== sample) return
-    timingOutput.value = milliseconds !== undefined && Number.isFinite(milliseconds) && milliseconds >= 0
-      ? `${millisecondsFormat.format(milliseconds)} ms`
-      : 'Indisponible'
+    if (milliseconds !== undefined && Number.isFinite(milliseconds) && milliseconds >= 0) timing.push(milliseconds)
+    else timing.fail()
   }).catch((error: unknown) => {
     if (warpSample !== sample) return
     console.warn('Mesure GPU indisponible.', error)
-    timingOutput.value = 'Indisponible'
+    timing.fail()
   }).finally(() => {
     timingPending = false
     if (!timingQueued) return
@@ -197,7 +219,7 @@ function draw(activeScene: Scene) {
   })
   const eye = previewEyes.querySelector<HTMLInputElement>('input:checked')?.value === 'right' ? 1 : 0
   projectionKind.textContent = projection.selectedOptions[0].text
-  projectionView.update({ projection: mode, eye, revision, los, showAngleCircles: angleCircles.checked }, pipeline.readProjection)
+  projectionView.update({ projection: mode, eye, revision, los, showFov, showDensity }, pipeline.readProjection)
   updateReprojectionTiming(mode, los, revision)
 }
 
@@ -216,30 +238,30 @@ function schedule() {
   })
 }
 
-async function load(name: string, source: () => Promise<ArrayBuffer>, referenceId = '') {
+async function load(entry: SceneEntry) {
   const version = ++loadVersion
-  message(`Chargement de ${name}…`)
+  message(`Chargement de ${entry.fileName}…`)
   let next: Scene | undefined
   try {
-    next = await readScene(await source())
+    next = await readScene(await entry.read())
     if (version !== loadVersion) return
     draw(next)
     if (scene) disposeScene(scene)
     scene = next
     explorer?.setScene(scene)
     next = undefined
-    activeReference = referenceId
-    reference.value = referenceId
-    sceneName.textContent = referenceId && referenceId === defaultReference?.id ? 'Scène de référence' : name
-    sceneName.title = name
+    activeScene = entry
+    recentScenes.touch(entry)
+    renderSceneMenu()
+    sceneName.textContent = entry.fileName
+    sceneName.title = entry.fileName
     viewport.dataset.ready = 'true'
-    previewEyes.disabled = false
+    previewEyes.disabled = showDensity
+    densityToggle.disabled = false
     sceneReset.disabled = false
-    sceneExplore.disabled = false
     message('')
   } catch (error) {
     if (version === loadVersion) {
-      reference.value = activeReference
       const stage = next ? 'Rendu de la scène impossible.' : 'Chargement du GLB impossible.'
       message(`${stage} ${errorMessage(error)}`, true)
       if (!scene) projectionView.reset()
@@ -250,44 +272,29 @@ async function load(name: string, source: () => Promise<ArrayBuffer>, referenceI
   }
 }
 
-function loadReference(id: string) {
-  const choice = referenceScenes.find((entry) => entry.id === id)
-  if (choice) return load(choice.label, () => referenceBytes(choice.url), choice.id)
-}
-
 function openFile(selected: File | undefined) {
-  if (selected) void load(selected.name, () => selected.arrayBuffer())
+  if (selected) void load(recentScenes.fromFile(selected))
 }
 
 file.addEventListener('change', () => {
   openFile(file.files?.[0])
   file.value = ''
 })
-reference.addEventListener('change', () => void loadReference(reference.value))
 projection.addEventListener('change', schedule)
 previewEyes.addEventListener('change', schedule)
-angleCircles.addEventListener('change', schedule)
-timingToggle.addEventListener('change', () => {
-  resetReprojectionTiming()
+fovToggle.addEventListener('click', () => {
+  showFov = !showFov
+  fovToggle.setAttribute('aria-pressed', String(showFov))
   schedule()
 })
-sceneReset.addEventListener('click', () => {
-  explorer?.reset()
-  if (scenePanel.dataset.cameraMode === 'walk') sceneViewport.focus({ preventScroll: true })
+densityToggle.addEventListener('click', () => {
+  showDensity = !showDensity
+  densityToggle.setAttribute('aria-pressed', String(showDensity))
+  densityLegend.hidden = !showDensity
+  previewEyes.disabled = showDensity
+  schedule()
 })
-sceneExplore.addEventListener('click', () => {
-  const walking = scenePanel.dataset.cameraMode === 'orbit'
-  explorer?.setWalking(walking)
-  if (walking) sceneViewport.focus({ preventScroll: true })
-})
-
-function updateSceneCameraMode(walking: boolean) {
-  scenePanel.dataset.cameraMode = walking ? 'walk' : 'orbit'
-  sceneExplore.textContent = walking ? 'Vue globale' : 'Depuis le centre'
-  orbitGestures.hidden = walking
-  walkGestures.hidden = !walking
-  sceneViewport.setAttribute('aria-describedby', walking ? walkGestures.id : orbitGestures.id)
-}
+sceneReset.addEventListener('click', () => explorer?.reset())
 
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener('click', () => showView(tab.dataset.view as WorkspaceView))
@@ -337,10 +344,10 @@ element('reset').addEventListener('click', () => {
 })
 
 workspace.addEventListener('dragover', (event) => {
-  if (!sceneControls.disabled && event.dataTransfer?.types.includes('Files')) event.preventDefault()
+  if (!sceneButton.disabled && event.dataTransfer?.types.includes('Files')) event.preventDefault()
 })
 workspace.addEventListener('drop', (event) => {
-  if (sceneControls.disabled) return
+  if (sceneButton.disabled) return
   event.preventDefault()
   openFile(event.dataTransfer?.files[0])
 })
@@ -437,11 +444,17 @@ async function initializeRenderer() {
   return { renderer, software: adapter.info?.isFallbackAdapter === true, timestamps: device.features.has('timestamp-query') }
 }
 
+function setBackend(state: 'ready' | 'error', text: string) {
+  backend.textContent = text
+  backendBadge.dataset.state = state
+}
+
 async function start() {
   const { renderer: gpu, software, timestamps } = await initializeRenderer()
   renderer = gpu
-  timingToggle.disabled = !timestamps
-  if (!timestamps) timingDetail.textContent = 'Horodatage GPU indisponible'
+  timingAvailable = timestamps
+  timing.setAvailable(timestamps)
+  if (timestamps) void estimateRefreshRate().then(timing.setRefreshRate)
   const onDeviceLost = gpu.onDeviceLost.bind(gpu)
   gpu.onDeviceLost = (info) => {
     onDeviceLost(info)
@@ -449,35 +462,37 @@ async function start() {
     loadVersion++
     renderer = undefined
     pipeline = undefined
-    sceneControls.disabled = true
+    sceneMenu.close()
+    sceneButton.disabled = true
     controls.disabled = true
     previewEyes.disabled = true
-    timingToggle.disabled = true
     resetReprojectionTiming()
+    timingAvailable = false
+    timing.setAvailable(false)
+    densityToggle.disabled = true
+    densityLegend.hidden = true
     sceneReset.disabled = true
-    sceneExplore.disabled = true
     explorer?.setActive(false)
     projectionView.reset()
     viewport.dataset.ready = 'false'
-    backend.textContent = 'WebGPU interrompu'
-    backendBadge.dataset.state = 'error'
+    setBackend('error', 'interrompu')
     message('Le périphérique WebGPU a été perdu. Rechargez la page pour relancer le rendu.', true)
   }
   pipeline = createPipeline(gpu)
-  explorer = createSceneExplorer(gpu, sceneViewport, schedule, updateSceneCameraMode)
+  explorer = createSceneExplorer(gpu, sceneViewport, schedule)
   explorer.setActive(view === 'scene')
   gpu.domElement.setAttribute('aria-hidden', 'true')
-  backend.textContent = software ? 'WebGPU logiciel' : 'WebGPU actif'
-  backendBadge.dataset.state = 'ready'
-  sceneControls.disabled = false
+  setBackend('ready', software ? 'logiciel' : 'actif')
+  sceneButton.disabled = false
   controls.disabled = false
-  if (defaultReference) await loadReference(defaultReference.id)
+  renderSceneMenu()
+  if (defaultScene) await load(defaultScene)
   else message('Choisissez un fichier GLB pour afficher une scène.')
 }
 
 void start().catch((error) => {
-  backend.textContent = 'WebGPU indisponible'
-  backendBadge.dataset.state = 'error'
+  setBackend('error', 'indisponible')
+  timing.setAvailable(false)
   projectionView.reset()
   message(errorMessage(error), true)
 })

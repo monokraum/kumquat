@@ -76,7 +76,7 @@ Le changement suit les maquettes locales `.assets/A · Vue reprojetée@2x(1).png
   - `reset()` ne fait plus que recadrer l’orbite.
 - **Rig.**
   - Ajouter pour chaque œil un segment vertical, de la couleur de l’œil, entre le repère et le plan de la grille.
-  - Rendre les faces du volume un peu plus opaques (0,075 → 0,14) pour obtenir le remplissage de la maquette.
+  - Rendre les faces du volume un peu plus opaques (0,075 → 0,1) pour obtenir le remplissage de la maquette.
   - La géométrie du volume ne change pas.
 - **Fond et grille.** Fond neutre `#111214` au lieu du bleu nuit `#0c121e`. La grille passe à des gris neutres, avec des axes centraux plus clairs, pour que les panneaux colorés ressortent comme dans la maquette.
 
