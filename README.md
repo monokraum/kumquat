@@ -74,3 +74,4 @@ Le dossier à transférer est `release/kumquat-offline`. La commande `npm run de
 - `scripts/` contient l’assemblage et le lanceur Node.js.
 - `references/` contient les scènes GLB intégrées et le générateur. Ajouter un GLB autonome dans ce dossier, puis reconstruire le livrable pour le faire apparaître dans les Récents du menu de scène.
 - `openspec/` contient les changements et les spécifications.
+- `docs/architecture-native/` contient la proposition d’architecture native pour piloter le casque : une page HTML et ses deux schémas en SVG.
