@@ -2,43 +2,52 @@
 
 Le point de vue est un hélicoptère à 1 km au-dessus du sol, aux 40 % du trajet entre le centre du
 lac de Bious-Artigues et le sommet. Le GLB a son origine sur ce point, +Y vers le haut et −Z vers le
-sommet (à l'horizontale), comme les autres références de Kumquat.
+sommet (à l'horizontale), comme les autres références de Kumquat. Il couvre toute la sphère de visée.
 
 Ce que fait le script :
 1. construit la scène Blender de l'Ossau avec le pipeline de référence `quince/ossau`
-   (construit_ossau.py) : relief IGN en Geometry Nodes, matériaux procéduraux et ciel ;
-2. rend un panorama équirectangulaire Cycles depuis le point de vue, sur le demi-tour avant
-   (longitude −90° à +90°, latitude −90° à +45°). Le soleil suit la règle de l'orbite validée :
-   80° à droite de la caméra, 28° au-dessus de l'horizon ;
-3. construit un relief allégé : une grille polaire autour du point de vue, dont le pas grossit avec
-   la distance (--pas, en radians), lue dans le relief à 2 m. Seuls les triangles visibles depuis
-   le point de vue sont gardés, avec une marge de deux cellules ;
-4. ajoute un dôme de ciel de 9 km de rayon sur le même demi-tour avant ;
-5. projette le panorama sur le relief et le dôme depuis le point de vue, avec un matériau non
+   (construit_ossau.py) : relief IGN à 2 m en Geometry Nodes, matériaux procéduraux et ciel ;
+2. ajoute à cette scène le relief de l'horizon (telecharge_horizon.py) : quatre grilles de 4, 12, 40
+   et 120 m de maille, jusqu'à 120 km, avec la courbure de la Terre. Chacune passe sous la grille plus
+   fine là où celle-ci existe, et prend le même matériau « Montagne » ;
+3. rend un panorama équirectangulaire Cycles depuis le point de vue, sur toute la sphère. Le soleil
+   suit la règle de l'orbite validée : 80° à droite de la caméra, 28° au-dessus de l'horizon ;
+4. construit un relief allégé sur le tour complet, jusqu'à 8,5 km : une grille polaire autour du
+   point de vue, dont le pas grossit avec la distance (--pas, en radians), lue dans le relief à 2 m
+   puis dans les grilles de l'horizon. Seuls les triangles visibles depuis le point de vue sont
+   gardés, avec une marge de deux cellules ;
+5. ajoute un dôme de ciel de 9 km de rayon sur toute la sphère : le relief au-delà de 8,5 km y est
+   peint par le panorama ;
+6. projette le panorama sur le relief et le dôme depuis le point de vue, avec un matériau non
    éclairé (KHR_materials_unlit), puis exporte le GLB.
 
-Le relief vient de l'IGN, MNT LiDAR HD : citer « Source : IGN » en cas de publication.
+Le relief vient de l'IGN (MNT LiDAR HD) et, hors de la couverture LiDAR HD, du SRTM3 diffusé par
+l'IGN : citer « Source : IGN » en cas de publication.
 
-Préalable : les données de `quince/ossau/donnees/` (python3 ossau/telecharge_relief.py dans quince).
-Le script n'écrit rien dans `quince/` : l'image EXR du relief va dans un dossier temporaire.
+Préalables :
+- les données de `quince/ossau/donnees/` (python3 ossau/telecharge_relief.py dans quince) ;
+- `references/ossau/donnees/horizon.npz` (python3 references/ossau/telecharge_horizon.py).
+Le script n'écrit rien dans `quince/` : les images EXR du relief vont dans un dossier temporaire.
 
 Depuis la racine de Kumquat :
   blender -b --factory-startup --python references/ossau/ossau_helicoptere.py -- [options]
 
   --ossau ../quince/ossau        dossier du pipeline de l'Ossau
+  --horizon references/ossau/donnees/horizon.npz
   --sortie references/ossau-helicoptere.glb
   --fraction 0.4                 position sur le trajet lac → sommet
   --hauteur 1000                 hauteur au-dessus du sol, en mètres
-  --pas 0.006                    pas angulaire du relief, en radians (≈ 6 m par km de distance)
-  --largeur 4096                 largeur du panorama (180°), la hauteur couvre 135°
+  --pas 0.008                    pas angulaire du relief, en radians (≈ 8 m par km de distance)
+  --largeur 8192                 largeur du panorama (360°), la hauteur en vaut la moitié
   --echantillons 64              échantillons Cycles
-  --maille-rendu 2               maille du relief pour le rendu du panorama, en mètres
-  --essai                        panorama 1024 px, 16 échantillons, maille 4 m (vérification rapide)
+  --maille-rendu 2               maille du relief à 2 m pour le rendu du panorama, en mètres
+  --essai                        panorama 2048 px, 16 échantillons, maille 4 m (vérification rapide)
 """
 import argparse
 import json
 import math
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -49,13 +58,17 @@ import numpy as np
 
 KUMQUAT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAC = "lac de Bious-Artigues"
-LONGITUDES = (-90.0, 90.0)
-LATITUDES = (-90.0, 45.0)
+LONGITUDES = (-180.0, 180.0)
+LATITUDES = (-90.0, 90.0)
 RAYON_DOME = 9000.0
+RAYON_RELIEF = 8500.0  # distance horizontale maximale du relief maillé : il reste devant le dôme
 DISTANCE_PLANCHER = 800.0  # distance 3D minimale estimée entre l'hélicoptère et le relief
 TOLERANCE_VISIBILITE = 2.0  # m
 MARGE_CELLULES = 2
 SOLEIL_ECART, SOLEIL_HAUTEUR = 80.0, 28.0
+RAYON_TERRE = 6_371_000.0
+REFRACTION = 0.87  # la réfraction atmosphérique courbe les rayons : la chute apparente est réduite
+ABAISSEMENT = 2.0  # m : une grille grossière passe sous la grille plus fine qui la recouvre
 
 
 def milliers(n):
@@ -66,29 +79,32 @@ def options():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(prog="ossau_helicoptere.py")
     p.add_argument("--ossau", default=os.path.join(os.path.dirname(KUMQUAT), "quince", "ossau"))
+    p.add_argument("--horizon", default=os.path.join(KUMQUAT, "references", "ossau", "donnees", "horizon.npz"))
     p.add_argument("--sortie", default=os.path.join(KUMQUAT, "references", "ossau-helicoptere.glb"))
     p.add_argument("--fraction", type=float, default=0.4)
     p.add_argument("--hauteur", type=float, default=1000.0)
-    p.add_argument("--pas", type=float, default=0.006)
-    p.add_argument("--largeur", type=int, default=4096)
+    p.add_argument("--pas", type=float, default=0.008)
+    p.add_argument("--largeur", type=int, default=8192)
     p.add_argument("--echantillons", type=int, default=64)
     p.add_argument("--maille-rendu", type=float, default=2.0)
     p.add_argument("--essai", action="store_true")
     o = p.parse_args(argv)
     if o.essai:
-        o.largeur, o.echantillons, o.maille_rendu = 1024, 16, 4.0
+        o.largeur, o.echantillons, o.maille_rendu = 2048, 16, 4.0
     return o
 
 
 # --- Relief ----------------------------------------------------------------------------------------
 
 class Relief:
-    """Relief IGN à 2 m : altitude en un point Lambert-93, au plus proche ou bilinéaire."""
+    """Grille d'altitudes Lambert-93 (ligne 0 au nord) : altitude en un point, au plus proche ou
+    bilinéaire."""
 
-    def __init__(self, meta, z):
-        self.x0, self.y0, self.x1, self.y1 = meta["emprise_l93"]
-        self.maille = meta["maille_m"]
+    def __init__(self, emprise, maille, z, nom):
+        self.x0, self.y0, self.x1, self.y1 = emprise
+        self.maille = maille
         self.z = z
+        self.nom = nom
         self.ny, self.nx = z.shape
 
     def colonne_ligne(self, x, y):
@@ -98,6 +114,10 @@ class Relief:
     def dedans(self, x, y):
         c, r = self.colonne_ligne(x, y)
         return (c >= 0) & (c <= self.nx - 1) & (r >= 0) & (r <= self.ny - 1)
+
+    def dedans_marge(self, x, y, marge):
+        """Dans l'emprise, à plus de `marge` mètres du bord."""
+        return (x >= self.x0 + marge) & (x <= self.x1 - marge) & (y >= self.y0 + marge) & (y <= self.y1 - marge)
 
     def proche(self, x, y):
         c, r = self.colonne_ligne(x, y)
@@ -115,6 +135,56 @@ class Relief:
         haut = z[r0, c0] * (1 - fc) + z[r0, c0 + 1] * fc
         bas = z[r0 + 1, c0] * (1 - fc) + z[r0 + 1, c0 + 1] * fc
         return haut * (1 - fr) + bas * fr
+
+
+class ReliefComposite:
+    """Relief à 2 m de quince, puis les grilles de l'horizon de la plus fine à la plus grossière :
+    chaque point prend la grille la plus fine qui le couvre. Sans courbure de la Terre."""
+
+    def __init__(self, grilles):
+        self.grilles = grilles
+        self.maille = grilles[0].maille
+
+    def dedans(self, x, y):
+        return self.grilles[-1].dedans(x, y)
+
+    def _lit(self, x, y, methode, jusqua=None):
+        x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+        z = np.full(x.shape, np.nan)
+        reste = np.ones(x.shape, bool)
+        for g in self.grilles[:jusqua]:
+            # Une maille de marge : l'interpolation ne lit jamais au-delà du dernier pixel.
+            pris = reste & g.dedans_marge(x, y, g.maille)
+            if pris.any():
+                z[pris] = getattr(g, methode)(x[pris], y[pris])
+                reste &= ~pris
+        return z
+
+    def proche(self, x, y):
+        return self._lit(x, y, "proche")
+
+    def bilineaire(self, x, y, jusqua=None):
+        return self._lit(x, y, "bilineaire", jusqua)
+
+
+def charge_horizon(chemin):
+    if not os.path.exists(chemin):
+        raise SystemExit(f"{chemin} manque : lancer python3 references/ossau/telecharge_horizon.py")
+    d = np.load(chemin)
+    grilles = []
+    for nom in d["noms"]:
+        z = d[f"{nom}_z"]
+        x0, y1 = (float(v) for v in d[f"{nom}_coin"])
+        maille = float(d[f"{nom}_maille"])
+        n = z.shape[0]
+        grilles.append(Relief((x0, y1 - n * maille, x0 + n * maille, y1), maille, z, str(nom)))
+    return grilles
+
+
+def chute_courbure(x, y, oeil):
+    """Chute apparente du relief due à la courbure de la Terre, vue depuis l'œil."""
+    d2 = (x - oeil[0]) ** 2 + (y - oeil[1]) ** 2
+    return REFRACTION * d2 / (2 * RAYON_TERRE)
 
 
 def point_de_vue(meta, relief, opts):
@@ -138,14 +208,14 @@ def grille_polaire(relief, oeil, azimut, pas):
     a = math.radians(azimut)
     avant = np.array([math.sin(a), math.cos(a)])
     droite = np.array([avant[1], -avant[0]])
-    angles = np.linspace(-math.pi / 2, math.pi / 2, int(math.ceil(math.pi / pas)) + 1)
-    coins = np.array([[relief.x0, relief.y0], [relief.x0, relief.y1], [relief.x1, relief.y0], [relief.x1, relief.y1]])
-    rmax = np.hypot(*(coins - oeil[:2]).T).max()
+    # Tour complet : la première et la dernière colonne coïncident (−180° et +180°), aucun
+    # triangle n'enjambe le raccord du panorama.
+    angles = np.linspace(-math.pi, math.pi, int(math.ceil(2 * math.pi / pas)) + 1)
     rayons = [0.0]
-    while rayons[-1] < rmax:
+    while rayons[-1] < RAYON_RELIEF:
         r = rayons[-1]
         rayons.append(r + pas * math.hypot(r, DISTANCE_PLANCHER))
-    rayons = np.array(rayons[1:])
+    rayons = np.array(rayons[1:-1] + [RAYON_RELIEF])
     dirs = np.outer(np.sin(angles), droite) + np.outer(np.cos(angles), avant)  # (colonnes, 2)
     xy = oeil[:2] + rayons[:, None, None] * dirs[None, :, :]
     x, y = xy[..., 0], xy[..., 1]
@@ -162,12 +232,13 @@ def visibles(relief, oeil, x, y, z, dedans):
     ix = np.nonzero(dedans)
     px, py, pz = x[ix], y[ix], z[ix]
     dist = np.hypot(px - oeil[0], py - oeil[1])
-    pas_marche = relief.maille
-    n = int(math.ceil(dist.max() / pas_marche))
     libre = np.ones(px.shape, bool)
-    for i in range(1, n):
-        # Le point marche de 2 m en 2 m, et s'arrête à 4 m avant le sommet visé.
-        d = i * pas_marche
+    d = 0.0
+    while True:
+        # Le point marche de 2 m en 2 m près de l'œil, puis d'un pas qui grandit avec la distance
+        # (2 m par km) ; il s'arrête deux pas avant le sommet visé.
+        pas_marche = max(relief.maille, 0.002 * d)
+        d += pas_marche
         actif = libre & (d < dist - 2 * pas_marche)
         if not actif.any():
             break
@@ -189,14 +260,22 @@ def dilate(masque, n):
     return m
 
 
-def uv_panorama(local):
-    """Coordonnées dans le panorama de la direction qui va de l'œil au point (repère local :
-    X à droite, Y vers le sommet, Z vers le haut). Ligne 0 de l'image en bas, comme dans Blender."""
+def uv_panorama(local, tris):
+    """Coordonnées dans le panorama, par coin de triangle, de la direction qui va de l'œil au point
+    (repère local : X à droite, Y vers le sommet, Z vers le haut). Ligne 0 de l'image en bas, comme
+    dans Blender. Dans un triangle qui enjambe le raccord arrière, u est déplié d'un tour (l'image
+    se répète en largeur). Un coin sur la verticale de l'œil prend la longitude des autres coins."""
+    horizontal = np.hypot(local[:, 0], local[:, 1])
     lon = np.degrees(np.arctan2(local[:, 0], local[:, 1]))
-    lat = np.degrees(np.arctan2(local[:, 2], np.hypot(local[:, 0], local[:, 1])))
-    u = (lon - LONGITUDES[0]) / (LONGITUDES[1] - LONGITUDES[0])
-    v = (lat - LATITUDES[0]) / (LATITUDES[1] - LATITUDES[0])
-    return np.stack([u, v], axis=1)
+    lat = np.degrees(np.arctan2(local[:, 2], horizontal))
+    u = ((lon - LONGITUDES[0]) / (LONGITUDES[1] - LONGITUDES[0]))[tris]
+    v = ((lat - LATITUDES[0]) / (LATITUDES[1] - LATITUDES[0]))[tris]
+    axe = (horizontal < 1e-3)[tris]
+    ref = u[np.arange(len(tris)), np.argmax(~axe, axis=1)]
+    u = np.where(u - ref[:, None] > 0.5, u - 1, np.where(u - ref[:, None] < -0.5, u + 1, u))
+    moyenne = (u * ~axe).sum(1) / np.maximum((~axe).sum(1), 1)
+    u = np.where(axe, moyenne[:, None], u)
+    return np.stack([u, v], axis=-1)
 
 
 def vers_local(x, y, z, oeil, azimut):
@@ -251,13 +330,13 @@ def maillage_dome():
     normale = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     dehors = (normale * p.mean(1)).sum(1) > 0
     tris[dehors] = tris[dehors][:, ::-1]
-    # Au pôle bas, les sommets d'une même latitude se confondent : on retire les triangles plats.
+    # Aux deux pôles, les sommets d'une même latitude se confondent : on retire les triangles plats.
     p = points[tris]
     aire = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     return points, tris[aire > 1e-3]
 
 
-def objet_maillage(nom, points, tris, materiau, uv_points=None):
+def objet_maillage(nom, points, tris, materiau):
     me = bpy.data.meshes.new(nom)
     me.vertices.add(len(points))
     me.vertices.foreach_set("co", points.astype(np.float32).ravel())
@@ -266,9 +345,9 @@ def objet_maillage(nom, points, tris, materiau, uv_points=None):
     me.polygons.add(len(tris))
     me.polygons.foreach_set("loop_start", np.arange(0, tris.size, 3, dtype=np.int32))
     me.update(calc_edges=True)
-    uv = uv_panorama(points if uv_points is None else uv_points)
+    uv = uv_panorama(points, tris)
     couche = me.uv_layers.new(name="Panorama")
-    couche.data.foreach_set("uv", uv[tris.ravel()].astype(np.float32).ravel())
+    couche.data.foreach_set("uv", uv.astype(np.float32).ravel())
     me.validate()
     me.materials.append(materiau)
     ob = bpy.data.objects.new(nom, me)
@@ -276,7 +355,8 @@ def objet_maillage(nom, points, tris, materiau, uv_points=None):
 
 
 def materiau_panorama(nom, image):
-    """Image branchée directement sur la sortie : l'exporteur glTF en fait un matériau non éclairé."""
+    """Image branchée directement sur la sortie : l'exporteur glTF en fait un matériau non éclairé.
+    L'image se répète en largeur, pour les triangles qui enjambent le raccord arrière."""
     mat = bpy.data.materials.new(nom)
     mat.use_nodes = True
     mat.use_backface_culling = True
@@ -285,15 +365,113 @@ def materiau_panorama(nom, image):
         nt.nodes.remove(n)
     tex = nt.nodes.new('ShaderNodeTexImage')
     tex.image = image
-    tex.extension = 'EXTEND'
+    tex.extension = 'REPEAT'
     out = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(tex.outputs["Color"], out.inputs["Surface"])
     return mat
 
 
+# --- Relief de l'horizon dans la scène Cycles ------------------------------------------------------
+
+def altitudes_horizon(composite, k, oeil):
+    """Altitudes de la grille d'horizon k (ligne 0 au nord), courbure comprise. Là où une grille plus
+    fine existe, l'altitude devient le minimum du relief plus fin sur la cellule, moins
+    ABAISSEMENT : la grille grossière passe dessous et reste cachée."""
+    g = composite.grilles[k]
+    xs = g.x0 + (np.arange(g.nx) + 0.5) * g.maille
+    ys = g.y1 - (np.arange(g.ny) + 0.5) * g.maille
+    X, Y = np.meshgrid(xs, ys)
+    z = g.z.astype(np.float64) - chute_courbure(X, Y, oeil)
+    fines = composite.grilles[:k]
+    sous = np.zeros(X.shape, bool)
+    for f in fines:
+        sous |= f.dedans_marge(X, Y, g.maille)
+    ix = np.nonzero(sous)
+    if len(ix[0]):
+        x, y = X[ix], Y[ix]
+        mini = np.full(x.shape, np.inf)
+        # Échantillons espacés d'une maille de la grille fine voisine, sur ±1 maille grossière.
+        pas_fin = composite.grilles[k - 1].maille
+        n = int(math.ceil(g.maille / pas_fin))
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                qx, qy = x + i * g.maille / n, y + j * g.maille / n
+                zf = composite.bilineaire(qx, qy, jusqua=k)
+                courbe = np.where(composite.grilles[0].dedans_marge(qx, qy, composite.grilles[0].maille),
+                                  0.0, chute_courbure(qx, qy, oeil))
+                mini = np.minimum(mini, np.where(np.isnan(zf), np.inf, zf - courbe))
+        z[ix] = np.where(np.isfinite(mini), mini - ABAISSEMENT, z[ix])
+    return z.astype(np.float32)
+
+
+def ecrit_exr(scene, nom, z, chemin):
+    """Image EXR 32 bits au format de construit_ossau : R l'altitude, G et B à zéro (pas d'eau)."""
+    ny, nx = z.shape
+    rgba = np.zeros((ny, nx, 4), np.float32)
+    rgba[..., 0] = z
+    rgba[..., 3] = 1.0
+    rgba = np.ascontiguousarray(rgba[::-1])  # Blender range les lignes du bas (sud) vers le haut
+    tmp = bpy.data.images.new(f"{nom} (écriture)", nx, ny, alpha=True, float_buffer=True)
+    tmp.pixels.foreach_set(rgba.ravel())
+    reglages = scene.render.image_settings
+    reglages.file_format = 'OPEN_EXR'
+    reglages.color_mode = 'RGBA'
+    reglages.color_depth = '32'
+    reglages.exr_codec = 'ZIP'
+    tmp.save_render(chemin, scene=scene)
+    bpy.data.images.remove(tmp)
+    img = bpy.data.images.load(chemin)
+    img.name = nom
+    img.colorspace_settings.name = 'Non-Color'
+    return img
+
+
+def objets_horizon(co, scene, composite, oeil, sommet_l93, dossier):
+    montagne = bpy.data.materials["Montagne"]
+    eau = bpy.data.materials["Eau"]
+    for k in range(1, len(composite.grilles)):
+        g = composite.grilles[k]
+        t = time.time()
+        z = altitudes_horizon(composite, k, oeil)
+        img = ecrit_exr(scene, f"Horizon {g.nom}", z, os.path.join(dossier, f"horizon_{g.nom}.exr"))
+        meta = {"emprise_l93": [g.x0, g.y0, g.x1, g.y1], "sommet_l93": sommet_l93}
+        reglages = SimpleNamespace(maille_ecran=g.maille * 4, maille_rendu=g.maille)
+        ob = co.objet_relief(scene, meta, img, reglages, montagne, eau)
+        ob.name = f"Horizon {g.nom}"
+        mod = ob.modifiers[0]
+        for item in mod.node_group.interface.items_tree:
+            if getattr(item, "in_out", None) == 'INPUT' and item.name in ("Maille écran", "Maille rendu"):
+                item.max_value = 1000.0  # le groupe de quince plafonne la maille à 100 m
+        co.regle_entree(mod, "Maille écran", g.maille * 4)
+        co.regle_entree(mod, "Maille rendu", g.maille)
+        print(f"@@ horizon {g.nom} : {g.nx} × {g.ny} à {g.maille:g} m, "
+              f"{z.min():.0f}–{z.max():.0f} m ({time.time() - t:.0f} s)")
+
+
+def bride_verticalement(chemin):
+    """Échantillonneurs du GLB : répétition en largeur (raccord arrière), bord prolongé en hauteur.
+    L'exporteur glTF applique la même répétition aux deux axes ; en hauteur, le filtrage mêlerait
+    le haut et le bas du panorama au zénith et au nadir."""
+    with open(chemin, "rb") as f:
+        donnees = f.read()
+    taille_json = struct.unpack_from("<I", donnees, 12)[0]
+    gltf = json.loads(donnees[20:20 + taille_json])
+    for s in gltf.get("samplers", []):
+        s["wrapS"], s["wrapT"] = 10497, 33071  # REPEAT, CLAMP_TO_EDGE
+    texte = json.dumps(gltf, separators=(",", ":"), ensure_ascii=False).encode()
+    texte += b" " * (-len(texte) % 4)
+    reste = donnees[20 + taille_json:]
+    total = 12 + 8 + len(texte) + len(reste)
+    with open(chemin, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, total))
+        f.write(struct.pack("<I4s", len(texte), b"JSON"))
+        f.write(texte)
+        f.write(reste)
+
+
 # --- Panorama -------------------------------------------------------------------------------------
 
-def rend_panorama(co, opts, oeil, azimut, sommet, dossier):
+def rend_panorama(co, opts, composite, oeil, azimut, sommet, dossier):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "Ossau"
@@ -306,6 +484,7 @@ def rend_panorama(co, opts, oeil, azimut, sommet, dossier):
     del z, lac
     co.reglages_rendu(scene, reglages)
     co.objet_relief(scene, meta, img, reglages, co.materiau_montagne(co.groupe_couleurs()), co.materiau_eau())
+    objets_horizon(co, scene, composite, oeil, meta["sommet_l93"], dossier)
     ciel = co.monde(scene)
     # Règle de l'orbite : soleil à l'azimut de la caméra autour du sommet + 80°.
     position = math.degrees(math.atan2(oeil[0] - sommet[0], oeil[1] - sommet[1]))
@@ -319,7 +498,7 @@ def rend_panorama(co, opts, oeil, azimut, sommet, dossier):
     cam.data.panorama_type = 'EQUIRECTANGULAR'
     cam.data.longitude_min, cam.data.longitude_max = (math.radians(v) for v in LONGITUDES)
     cam.data.latitude_min, cam.data.latitude_max = (math.radians(v) for v in LATITUDES)
-    cam.data.clip_start, cam.data.clip_end = 1.0, 100000.0
+    cam.data.clip_start, cam.data.clip_end = 1.0, 400_000.0
     # Repère de construit_ossau : origine à la verticale du sommet, Z l'altitude. Tournée de 90°
     # autour de X, la caméra regarde +Y ; la rotation autour de Z la tourne vers l'azimut voulu.
     cam.location = (oeil[0] - sommet[0], oeil[1] - sommet[1], oeil[2])
@@ -328,6 +507,7 @@ def rend_panorama(co, opts, oeil, azimut, sommet, dossier):
 
     chemin = os.path.join(dossier, "panorama.jpg")
     scene.render.image_settings.file_format = 'JPEG'
+    scene.render.image_settings.color_mode = 'RGB'
     scene.render.image_settings.quality = 90
     scene.render.filepath = chemin
     t = time.time()
@@ -346,15 +526,16 @@ def main():
 
     with open(os.path.join(co.DONNEES, "relief_2m.json")) as f:
         meta = json.load(f)
-    relief = Relief(meta, np.load(os.path.join(co.DONNEES, "relief_2m.npy")))
-    oeil, azimut = point_de_vue(meta, relief, opts)
+    fin = Relief(meta["emprise_l93"], meta["maille_m"], np.load(os.path.join(co.DONNEES, "relief_2m.npy")), "2 m")
+    composite = ReliefComposite([fin] + charge_horizon(opts.horizon))
+    oeil, azimut = point_de_vue(meta, fin, opts)
     sommet = np.array(meta["sommet_l93"])
-    points, tris = maillage_relief(relief, oeil, azimut, opts)
+    points, tris = maillage_relief(composite, oeil, azimut, opts)
     dome_points, dome_tris = maillage_dome()
-    del relief
 
     with tempfile.TemporaryDirectory(prefix="ossau-helicoptere-") as dossier:
-        chemin = rend_panorama(co, opts, oeil, azimut, sommet, dossier)
+        chemin = rend_panorama(co, opts, composite, oeil, azimut, sommet, dossier)
+        del composite, fin
 
         export = bpy.context.scene  # sans fenêtre, l'exporteur part de la scène courante
         image = bpy.data.images.load(chemin)
@@ -374,6 +555,7 @@ def main():
             export_image_format='AUTO', export_vertex_color='NONE', export_attributes=False,
             export_cameras=False, export_lights=False, export_extras=False,
             export_draco_mesh_compression_enable=False)
+    bride_verticalement(sortie)
     print(f"@@ GLB : {sortie} ({os.path.getsize(sortie) / 1e6:.1f} Mo), "
           f"{milliers(len(tris) + len(dome_tris))} triangles, en {time.time() - t0:.0f} s")
 
