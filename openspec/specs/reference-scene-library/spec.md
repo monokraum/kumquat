@@ -17,7 +17,7 @@ Le projet SHALL stocker ses scènes intégrées dans `references/`. Le livrable 
 #### Scenario: Scènes proposées
 
 - **WHEN** l’utilisateur ouvre le menu de scène avant tout import
-- **THEN** les Récents proposent `terrain-desert.glb` coché, puis `canyon-stylise.glb` et `reference-scene.glb`, avec leur taille et sans Studio éclairé.
+- **THEN** les Récents proposent `terrain-desert.glb` coché, puis `canyon-stylise.glb`, `ossau-helicoptere.glb` et `reference-scene.glb`, avec leur taille et sans Studio éclairé.
 
 ### Requirement: Éclairage intégré aux GLB
 
