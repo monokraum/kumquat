@@ -1,0 +1,110 @@
+# Design
+
+## Context
+
+`references/ossau/ossau_helicoptere.py` (voir l’archive `2026-12-15-add-ossau-helicopter-reference`) produit aujourd’hui :
+
+- un panorama Cycles de 4096 × 3072 px, de −90° à +90° en longitude et de −90° à +45° en latitude ;
+- une grille polaire de ±90° autour du sommet ;
+- un dôme de 9 km de rayon, sur les mêmes angles que le panorama.
+
+Le relief vient de `quince/ossau/donnees/relief_2m.npy`, qui couvre 8 × 6,5 km autour du sommet. Depuis l’hélicoptère, cette zone s’arrête à 1,9 km vers l’arrière (nord-nord-ouest).
+
+La caméra de capture de Kumquat a un plan lointain de 10 km et un plan proche calculé sur la scène.
+
+Le service WMS-Raster de la Géoplateforme propose trois couches utiles :
+
+| Couche | Couverture | Valeur sans donnée |
+| --- | --- | --- |
+| `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES` (RGE ALTI) | France entière | −99999 |
+| `IGNF_LIDAR-HD_MNT_…` | France, avec des trous au nord-ouest | −9999 |
+| `ELEVATION.ELEVATIONGRIDCOVERAGE.SRTM3` | Partout, y compris l’Espagne | aucune |
+
+Ces trois couches sont lissées par le serveur, sans marches. Aux bords des zones sans donnée, le rééchantillonnage mélange des valeurs valides et des valeurs sans donnée.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Une sphère complète, sans fond visible, et un horizon fermé par du relief réel.
+- Rester sous 30 Mo et dans les limites WebGPU par défaut.
+- Ne rien écrire dans `quince`.
+
+**Non-Goals:**
+
+- Mailler le relief au-delà de 8,5 km : à cette distance, la parallaxe d’un œil (0,1 m) est très inférieure au pixel.
+- Une brume ou une perspective atmosphérique, que la scène d’origine n’a pas.
+- Les lacs hors de la zone à 2 m : ils sont rendus comme du terrain.
+
+## Decisions
+
+### Données de l’horizon : trois grilles centrées sur le point de vue
+
+`telecharge_horizon.py` utilise le Python du système avec numpy et Pillow, comme le script de quince. Il calcule le point de vue à partir de `relief_2m.json` (lecture seule) et télécharge trois grilles carrées de 2000 × 2000 px, chacune centrée sur ce point :
+
+| Grille | Demi-côté | Maille | Pixel vu à la limite intérieure |
+| --- | --- | --- | --- |
+| proche | 12 km | 12 m | — |
+| moyenne | 40 km | 40 m | 0,19° à 12 km |
+| lointaine | 120 km | 120 m | 0,17° à 40 km |
+
+Chaque grille est demandée deux fois : en RGE ALTI et en SRTM3. Le script les combine ainsi :
+
+- un pixel du RGE ALTI est valide entre −100 m et 5000 m ;
+- le masque valide est érodé de 2 px pour écarter les pixels mélangés au bord ;
+- le masque est flouté sur 6 px pour fondre la frontière ;
+- `z = srtm + (rgealti − srtm) × poids`.
+
+Le résultat va dans `references/ossau/donnees/horizon.npz`, avec l’emprise et la maille de chaque grille. Ce dossier est ignoré par Git.
+
+Le RGE ALTI est préféré au LiDAR HD parce qu’il couvre toute la France sans trou. À ces distances, sa précision suffit.
+
+Alternative écartée : Copernicus GLO-30. Il couvre aussi l’Espagne, mais il faut lire un GeoTIFF COG en EPSG:4326, sans GDAL ni tifffile sur la machine.
+
+### Rendu Cycles : trois objets de relief supplémentaires
+
+Chaque grille devient un objet construit avec le groupe Geometry Nodes de `construit_ossau` (`objet_relief`), que le script importe sans le modifier. L’image est une EXR écrite dans le dossier temporaire :
+
+- R contient l’altitude ;
+- G et B valent 0 : pas d’eau.
+
+La maille de rendu de chaque objet vaut la maille de sa grille, pour que les falaises, les éboulis et les creux viennent du même matériau « Montagne ».
+
+Les grilles se recouvrent. Là où une grille plus fine existe (emprise rétrécie d’une maille), l’altitude d’une grille plus grossière est remplacée par le minimum de la grille fine sur la cellule, moins 2 m. Elle passe ainsi sous la grille fine et reste cachée. À la frontière, l’écart se limite à quelques mètres, vus à plus de 2 km.
+
+La courbure de la Terre est appliquée aux trois grilles : `chute = 0,87 × d² / (2 × 6 371 km)`, où d est la distance horizontale au point de vue et 0,87 tient compte de la réfraction. La chute vaut 2,5 m à 6 km et 680 m à 100 km. La grille à 2 m de quince n’en reçoit pas : sa chute ne dépasse pas 3 m.
+
+La caméra panoramique couvre de −180° à +180° en longitude et de −90° à +90° en latitude. Son `clip_end` passe à 300 km. Le rendu par défaut fait 8192 × 4096 px : sa densité, 22,8 px par degré, reste celle de la version actuelle.
+
+### Relief maillé pour Kumquat
+
+Un relief composite répond à l’altitude en un point : la grille à 2 m si le point y est, sinon la grille de l’horizon la plus fine qui le contient, sans courbure. La texture est projetée depuis le point de vue, donc une petite erreur de forme ne déplace pas les couleurs.
+
+La grille polaire couvre de −180° à +180°. La première et la dernière colonne coïncident, ce qui évite un triangle à cheval sur le raccord. Les rayons s’arrêtent à 8,5 km à l’horizontale, donc à moins de 8,7 km en 3D, devant le dôme à 9 km et le plan lointain de 10 km.
+
+Pour la visibilité, le pas de marche vaut `max(2 m, 0,002 × d)`. La tolérance reste de 2 m.
+
+### Coordonnées de texture par coin
+
+Les coordonnées de texture sont calculées par coin de triangle, plus par sommet :
+
+- dans chaque triangle, une longitude qui s’écarte de plus d’un demi-tour de celle du premier coin est décalée d’un tour ;
+- un coin sur l’axe vertical (sommet central du relief, pôles du dôme) prend la longitude moyenne des autres coins.
+
+L’image est échantillonnée en répétition horizontale (`REPEAT`), ce qui donne un sampler glTF `REPEAT`.
+
+### Dôme
+
+Une sphère complète de 9 km de rayon, maillée tous les 5°, avec les faces tournées vers l’intérieur. Les triangles plats aux deux pôles sont retirés.
+
+## Risks / Trade-offs
+
+- [Mémoire GPU] : le rendu ajoute environ 12 millions de sommets aux 13 millions de la grille à 2 m, sur une RTX 3050 de 8 Go. → Mesurer pendant l’essai. Si la mémoire sature, passer la maille de rendu de la grille quince à 4 m (`--maille-rendu`) ou réduire la grille proche.
+- [Poids du GLB] : le maillage double à peu près et la texture quadruple. → Mesurer. Si le GLB dépasse 30 Mo, augmenter `--pas` ou baisser la qualité JPEG.
+- [Liseré à la frontière franco-espagnole] : les deux sources diffèrent de quelques dizaines de mètres. → Le poids flouté fond la transition ; à plus de 5 km, l’écart reste sous le pixel.
+- [Terrain sans perspective atmosphérique] : les plaines lointaines paraissent nettes. → Accepté, comme dans la scène d’origine.
+- [Service IGN indisponible] → Le script garde le fichier téléchargé et ne le refait pas s’il existe déjà (`--force` pour recommencer).
+
+## Migration Plan
+
+Régénérer le GLB, remplacer l’ancien et recompiler le livrable hors ligne. Pour revenir en arrière, il suffit de restaurer l’ancien GLB : aucun code de l’application ne change.
