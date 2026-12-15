@@ -42,7 +42,7 @@ Active **Densité de pixels** dans la carte pour comparer le nombre de pixels de
 7. Choisir **Cubemap équiangulaire (EAC)** et vérifier le raccord à 45° de lacet. Choisir **Octaédrique**, viser à 179° de lacet puis glisser sur la carte. Le contour arrière se répartit près des coins du carré et les deux trames suivent la visée.
 8. Choisir **Stéréographique** et passer de 85° à 95° de lacet. Le contour se répartit entre les deux disques et les trames suivent le mouvement. Active **Densité de pixels** et compare la densité des disques à celle du panorama équirectangulaire près des pôles.
 9. Choisir `canyon-stylise.glb` dans les **Récents**. Dans **Vue reprojetée**, viser à 0°, 90°, −90° puis 180° de lacet. Les trames doivent montrer du terrain et des reliefs dans chaque direction. Ouvrir **Scène 3D** pour retrouver les volumes de visée, puis **Recentrer**.
-10. Choisir `ossau-helicoptere.glb` dans les **Récents**. Visée centrée, la face nord du pic du Midi d’Ossau occupe le centre des trames. Balayer de −90° à 90° de lacet : le relief reste continu et les crêtes lointaines restent nettes, sans scintillement. Au-delà de 90°, les trames montrent le fond de la scène.
+10. Choisir `ossau-helicoptere.glb` dans les **Récents**. Visée centrée, la face nord du pic du Midi d’Ossau occupe le centre des trames. Faire un tour complet de lacet : le relief reste continu jusqu’à l’horizon, les crêtes lointaines restent nettes, sans scintillement, et le raccord à 180° ne se voit pas. Viser à 90° de tangage pour trouver le ciel, à −90° pour le sol sous l’hélicoptère.
 
 Si Chrome sous Linux affiche **Aucun adaptateur WebGPU**, vérifier que l’accélération graphique est activée dans `chrome://settings/system`, puis redémarrer Chrome. Consulter la ligne WebGPU et la section **Problems Detected** dans `chrome://gpu`. Le message de l’application indique à quelle étape le démarrage s’arrête.
 
@@ -73,6 +73,6 @@ Le dossier à transférer est `release/kumquat-offline`. La commande `npm run de
 
 - `src/` contient l’interface, la géométrie de caméra et les passes WebGPU.
 - `scripts/` contient l’assemblage et le lanceur Node.js.
-- `references/` contient les scènes GLB intégrées, le générateur et, dans `references/ossau/`, le script Blender de la scène de l’Ossau. Ajouter un GLB autonome dans ce dossier, puis reconstruire le livrable pour le faire apparaître dans les Récents du menu de scène.
+- `references/` contient les scènes GLB intégrées, le générateur et, dans `references/ossau/`, le script Blender de la scène de l’Ossau et le téléchargement du relief de son horizon. Ajouter un GLB autonome dans ce dossier, puis reconstruire le livrable pour le faire apparaître dans les Récents du menu de scène.
 - `openspec/` contient les changements et les spécifications.
 - `docs/architecture-native/` contient la proposition d’architecture native pour piloter le casque : une page HTML et ses deux schémas en SVG.
