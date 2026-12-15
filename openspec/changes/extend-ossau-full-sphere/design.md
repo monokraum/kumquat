@@ -16,7 +16,7 @@ Le service WMS-Raster de la Géoplateforme propose trois couches utiles :
 
 | Couche | Couverture | Valeur sans donnée |
 | --- | --- | --- |
-| `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES` (RGE ALTI) | France entière | −99999 |
+| `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES` (RGE ALTI) | France entière, comblé en paliers près de la frontière | −99999 |
 | `IGNF_LIDAR-HD_MNT_…` | France, avec des trous au nord-ouest | −9999 |
 | `ELEVATION.ELEVATIONGRIDCOVERAGE.SRTM3` | Partout, y compris l’Espagne | aucune |
 
@@ -48,16 +48,18 @@ Ces trois couches sont lissées par le serveur, sans marches. Aux bords des zone
 | moyenne | 40 km | 40 m | 0,19° à 12 km |
 | lointaine | 120 km | 120 m | 0,17° à 40 km |
 
-Chaque grille est demandée deux fois : en RGE ALTI et en SRTM3. Le script les combine ainsi :
+Chaque grille est demandée deux fois : en MNT LiDAR HD et en SRTM3. Le script les combine ainsi :
 
-- un pixel du RGE ALTI est valide entre −100 m et 5000 m ;
-- le masque valide est érodé de 2 px pour écarter les pixels mélangés au bord ;
+- un pixel du LiDAR HD est valide entre −100 m et 5000 m ;
+- le masque valide est érodé de 3 px pour écarter les pixels mélangés au bord ;
 - le masque est flouté sur 6 px pour fondre la frontière ;
-- `z = srtm + (rgealti − srtm) × poids`.
+- `z = srtm + (lidar − srtm) × poids`.
+
+Les dalles brutes sont gardées dans `references/ossau/donnees/brut/`, pour ne pas les retélécharger.
 
 Le résultat va dans `references/ossau/donnees/horizon.npz`, avec l’emprise et la maille de chaque grille. Ce dossier est ignoré par Git.
 
-Le RGE ALTI est préféré au LiDAR HD parce qu’il couvre toute la France sans trou. À ces distances, sa précision suffit.
+Le RGE ALTI était le premier choix, parce qu’il couvre toute la France sans trou. Un essai l’a écarté : près de la frontière, il est comblé côté espagnol par une donnée grossière en paliers, avec un bourrelet le long de la frontière. Le LiDAR HD s’arrête net à la frontière, et ses quelques trous côté français prennent le SRTM, dont la précision suffit à ces distances.
 
 Alternative écartée : Copernicus GLO-30. Il couvre aussi l’Espagne, mais il faut lire un GeoTIFF COG en EPSG:4326, sans GDAL ni tifffile sur la machine.
 
@@ -80,7 +82,7 @@ La caméra panoramique couvre de −180° à +180° en longitude et de −90° �
 
 Un relief composite répond à l’altitude en un point : la grille à 2 m si le point y est, sinon la grille de l’horizon la plus fine qui le contient, sans courbure. La texture est projetée depuis le point de vue, donc une petite erreur de forme ne déplace pas les couleurs.
 
-La grille polaire couvre de −180° à +180°. La première et la dernière colonne coïncident, ce qui évite un triangle à cheval sur le raccord. Les rayons s’arrêtent à 8,5 km à l’horizontale, donc à moins de 8,7 km en 3D, devant le dôme à 9 km et le plan lointain de 10 km.
+La grille polaire couvre de −180° à +180°. Son pas passe de 6 à 8 mrad, soit environ 5 pixels de capture : la texture étant projetée depuis l’œil, la finesse du maillage ne change pas l’image, et le GLB passe d’environ 21 Mo (estimé à partir d’un essai à 6 mrad) à 13,6 Mo. La première et la dernière colonne coïncident, ce qui évite un triangle à cheval sur le raccord. Les rayons s’arrêtent à 8,5 km à l’horizontale, donc à moins de 8,7 km en 3D, devant le dôme à 9 km et le plan lointain de 10 km.
 
 Pour la visibilité, le pas de marche vaut `max(2 m, 0,002 × d)`. La tolérance reste de 2 m.
 
@@ -91,7 +93,7 @@ Les coordonnées de texture sont calculées par coin de triangle, plus par somme
 - dans chaque triangle, une longitude qui s’écarte de plus d’un demi-tour de celle du premier coin est décalée d’un tour ;
 - un coin sur l’axe vertical (sommet central du relief, pôles du dôme) prend la longitude moyenne des autres coins.
 
-L’image est échantillonnée en répétition horizontale (`REPEAT`), ce qui donne un sampler glTF `REPEAT`.
+L’image est échantillonnée en répétition horizontale. L’exporteur glTF applique la même répétition aux deux axes ; le script corrige ensuite le GLB pour garder `REPEAT` en largeur et passer à `CLAMP_TO_EDGE` en hauteur. Sinon, le filtrage mêle le haut et le bas du panorama : un essai montrait une tache de ciel au nadir et un point de sol au zénith.
 
 ### Dôme
 

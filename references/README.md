@@ -32,19 +32,26 @@ Le fichier provient du projet Blender du terrain. Il est exporté par `terrain_g
 
 ## Ossau vu d’hélicoptère
 
-`ossau-helicoptere.glb` montre le pic du Midi d’Ossau (Pyrénées) depuis un hélicoptère. Le relief vient du MNT LiDAR HD de l’IGN : citer « Source : IGN » en cas de publication.
+`ossau-helicoptere.glb` montre le pic du Midi d’Ossau (Pyrénées) depuis un hélicoptère, sur toute la sphère de visée. Le relief vient du MNT LiDAR HD de l’IGN et, hors de sa couverture (Espagne), du SRTM3 diffusé par l’IGN : citer « Source : IGN » en cas de publication.
 
 - **Point de vue** : l’origine est à 1 km au-dessus du sol, aux 40 % du trajet entre le centre du lac de Bious-Artigues et le sommet. L’hélicoptère est à environ 2680 m d’altitude, à 1,8 km du sommet à l’horizontale. −Z vise le sommet à l’horizontale.
-- **Relief** : seul le relief visible depuis ce point sur le demi-tour avant (±90° autour du sommet) est exporté. C’est une grille polaire dont le pas grossit avec la distance, d’environ 6 m par kilomètre. Derrière, et dans les zones cachées par les crêtes, la scène est vide. La vue **Scène 3D** montre donc un relief troué.
-- **Couleurs** : un panorama Cycles de la scène Blender d’origine, pris depuis le point de vue (4096 × 3072 px, longitude −90° à +90°, latitude −90° à +45°), est projeté sur le relief et sur un dôme de ciel de 9 km de rayon. Le matériau est non éclairé et le fichier ne contient pas de lumière. La texture ne vaut que pour ce point de vue.
+- **Relief** : seul le relief visible depuis ce point est exporté, sur le tour complet et jusqu’à 8,5 km. C’est une grille polaire dont le pas grossit avec la distance, d’environ 8 m par kilomètre. Les zones cachées par les crêtes n’ont pas de relief : la vue **Scène 3D** montre donc un relief troué.
+- **Horizon** : au-delà de la zone à 2 m de `quince` (8 × 6,5 km), le rendu utilise trois grilles centrées sur le point de vue, de 12, 40 et 120 m de maille, jusqu’à 120 km, avec la courbure de la Terre. Ce relief lointain n’est pas maillé : il est peint sur le dôme de ciel.
+- **Couleurs** : un panorama Cycles de la scène Blender d’origine, pris depuis le point de vue sur toute la sphère (8192 × 4096 px), est projeté sur le relief et sur un dôme de ciel de 9 km de rayon. Le matériau est non éclairé et le fichier ne contient pas de lumière. La texture ne vaut que pour ce point de vue.
 
-Le script `ossau/ossau_helicoptere.py` produit le fichier à partir du pipeline de l’Ossau du projet `quince` (`quince/ossau/construit_ossau.py`), dont les données IGN doivent être téléchargées au préalable. Il n’écrit rien dans `quince`. Depuis la racine de Kumquat, avec Blender 5.2 :
+Le relief de l’horizon se télécharge une fois, avec le Python du système (numpy et Pillow), depuis le service WMS-Raster de la Géoplateforme. Il va dans `references/ossau/donnees/`, qui n’est pas versionné :
+
+```sh
+python3 references/ossau/telecharge_horizon.py
+```
+
+Le script `ossau/ossau_helicoptere.py` produit ensuite le fichier à partir du pipeline de l’Ossau du projet `quince` (`quince/ossau/construit_ossau.py`), dont les données IGN doivent être téléchargées au préalable. Il lit `quince` sans rien y écrire. Depuis la racine de Kumquat, avec Blender 5.2 (environ 3 minutes sur une RTX 3050) :
 
 ```sh
 blender -b --factory-startup --python references/ossau/ossau_helicoptere.py
 ```
 
-L’option `--essai` produit une version rapide (panorama de 1024 px). Les options `--fraction`, `--hauteur`, `--pas`, `--largeur` et `--maille-rendu` règlent le point de vue, la finesse du relief et celle du panorama. Le script affiche la position de l’hélicoptère, le nombre de triangles et le poids du GLB.
+L’option `--essai` produit une version rapide (panorama de 2048 px). Les options `--fraction`, `--hauteur`, `--pas`, `--largeur` et `--maille-rendu` règlent le point de vue, la finesse du relief et celle du panorama. Le script affiche la position de l’hélicoptère, le nombre de triangles et le poids du GLB.
 
 ## Régénérer les GLB
 

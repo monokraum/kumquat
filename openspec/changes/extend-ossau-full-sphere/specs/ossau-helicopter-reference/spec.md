@@ -50,7 +50,7 @@ Le fichier `ossau-helicoptere.glb` SHALL peser moins de 30 Mo, être autonome et
 
 ### Requirement: Horizon au-delà de la zone LiDAR
 
-Le rendu SHALL montrer le relief jusqu’à 120 km du point de vue. Hors de la zone LiDAR HD à 2 m, le relief SHALL venir du RGE ALTI de l’IGN en France et du SRTM3 ailleurs, avec la courbure de la Terre. Le script SHALL télécharger ces données dans ce dépôt, hors du suivi de version, sans rien écrire dans le dossier du pipeline de l’Ossau.
+Le rendu SHALL montrer le relief jusqu’à 120 km du point de vue. Hors de la zone LiDAR HD à 2 m, le relief SHALL venir du MNT LiDAR HD de l’IGN là où il existe et du SRTM3 ailleurs, avec la courbure de la Terre. Le script SHALL télécharger ces données dans ce dépôt, hors du suivi de version, sans rien écrire dans le dossier du pipeline de l’Ossau.
 
 #### Scenario: Vallée vers l’arrière
 
