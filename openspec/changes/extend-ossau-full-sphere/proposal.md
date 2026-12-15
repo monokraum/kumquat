@@ -9,7 +9,7 @@ Dans la scène de l’Ossau, on ne peut regarder que le demi-tour avant : le pan
 - Le panorama Cycles couvre toute la sphère (360° × 180°).
 - Le dôme de ciel couvre toute la sphère.
 - Le relief maillé couvre le tour complet jusqu’à 8,5 km du point de vue.
-- Au-delà de la zone IGN à 2 m, le relief vient de trois grilles plus larges, centrées sur le point de vue :
+- Au-delà de la zone IGN à 2 m, le relief vient de quatre grilles plus larges, centrées sur le point de vue :
   - le MNT LiDAR HD de l’IGN là où il existe ;
   - le SRTM3 diffusé par l’IGN ailleurs (Espagne).
 - La courbure de la Terre est prise en compte pour le rendu de l’horizon.

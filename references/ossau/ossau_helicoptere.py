@@ -7,8 +7,8 @@ sommet (à l'horizontale), comme les autres références de Kumquat. Il couvre t
 Ce que fait le script :
 1. construit la scène Blender de l'Ossau avec le pipeline de référence `quince/ossau`
    (construit_ossau.py) : relief IGN à 2 m en Geometry Nodes, matériaux procéduraux et ciel ;
-2. ajoute à cette scène le relief de l'horizon (telecharge_horizon.py) : trois grilles de 12, 40 et
-   120 m de maille, jusqu'à 120 km, avec la courbure de la Terre. Chacune passe sous la grille plus
+2. ajoute à cette scène le relief de l'horizon (telecharge_horizon.py) : quatre grilles de 4, 12, 40
+   et 120 m de maille, jusqu'à 120 km, avec la courbure de la Terre. Chacune passe sous la grille plus
    fine là où celle-ci existe, et prend le même matériau « Montagne » ;
 3. rend un panorama équirectangulaire Cycles depuis le point de vue, sur toute la sphère. Le soleil
    suit la règle de l'orbite validée : 80° à droite de la caméra, 28° au-dessus de l'horizon ;

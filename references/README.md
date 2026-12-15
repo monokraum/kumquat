@@ -36,7 +36,7 @@ Le fichier provient du projet Blender du terrain. Il est exporté par `terrain_g
 
 - **Point de vue** : l’origine est à 1 km au-dessus du sol, aux 40 % du trajet entre le centre du lac de Bious-Artigues et le sommet. L’hélicoptère est à environ 2680 m d’altitude, à 1,8 km du sommet à l’horizontale. −Z vise le sommet à l’horizontale.
 - **Relief** : seul le relief visible depuis ce point est exporté, sur le tour complet et jusqu’à 8,5 km. C’est une grille polaire dont le pas grossit avec la distance, d’environ 8 m par kilomètre. Les zones cachées par les crêtes n’ont pas de relief : la vue **Scène 3D** montre donc un relief troué.
-- **Horizon** : au-delà de la zone à 2 m de `quince` (8 × 6,5 km), le rendu utilise trois grilles centrées sur le point de vue, de 12, 40 et 120 m de maille, jusqu’à 120 km, avec la courbure de la Terre. Ce relief lointain n’est pas maillé : il est peint sur le dôme de ciel.
+- **Horizon** : au-delà de la zone à 2 m de `quince` (8 × 6,5 km), le rendu utilise quatre grilles centrées sur le point de vue, de 4 m (jusqu’à 6 km, pour le relief proche vu vers l’arrière), 12, 40 et 120 m de maille, jusqu’à 120 km, avec la courbure de la Terre. Ce relief lointain n’est pas maillé : il est peint sur le dôme de ciel.
 - **Couleurs** : un panorama Cycles de la scène Blender d’origine, pris depuis le point de vue sur toute la sphère (8192 × 4096 px), est projeté sur le relief et sur un dôme de ciel de 9 km de rayon. Le matériau est non éclairé et le fichier ne contient pas de lumière. La texture ne vaut que pour ce point de vue.
 
 Le relief de l’horizon se télécharge une fois, avec le Python du système (numpy et Pillow), depuis le service WMS-Raster de la Géoplateforme. Il va dans `references/ossau/donnees/`, qui n’est pas versionné :

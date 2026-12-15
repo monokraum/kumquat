@@ -1,14 +1,15 @@
 """Télécharge le relief de l'horizon autour de l'hélicoptère de la scène de l'Ossau.
 
 La zone à 2 m de `quince/ossau` (8 × 6,5 km autour du sommet) s'arrête à 2 km derrière
-l'hélicoptère. Ce script télécharge trois grilles carrées plus larges, centrées sur le point de vue,
+l'hélicoptère. Ce script télécharge quatre grilles carrées plus larges, centrées sur le point de vue,
 pour que le panorama de `ossau_helicoptere.py` montre du relief jusqu'à l'horizon :
 
+  tres_proche ±6 km, maille 4 m (le relief proche vu vers l'arrière)
   proche     ±12 km, maille 12 m
   moyenne    ±40 km, maille 40 m
   lointaine  ±120 km, maille 120 m
 
-Chaque grille fait 2000 × 2000 pixels. Elle vient du service WMS-Raster de la Géoplateforme de l'IGN,
+Les grilles font 3000 × 3000 pixels (la plus fine) ou 2000 × 2000 pixels. Elle vient du service WMS-Raster de la Géoplateforme de l'IGN,
 en Lambert-93 :
 - MNT LiDAR HD (IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93) là où il existe, en France ;
 - SRTM3 (ELEVATION.ELEVATIONGRIDCOVERAGE.SRTM3) ailleurs : en Espagne et dans les quelques zones
@@ -45,7 +46,7 @@ KUMQUAT = os.path.dirname(os.path.dirname(ICI))
 WMS = "https://data.geopf.fr/wms-r/wms"
 LIDAR = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93"
 SRTM = "ELEVATION.ELEVATIONGRIDCOVERAGE.SRTM3"
-GRILLES = (("proche", 12_000.0, 12.0), ("moyenne", 40_000.0, 40.0), ("lointaine", 120_000.0, 120.0))
+GRILLES = (("tres_proche", 6_000.0, 4.0), ("proche", 12_000.0, 12.0), ("moyenne", 40_000.0, 40.0), ("lointaine", 120_000.0, 120.0))
 DALLE = 1000          # pixels par côté de dalle
 ALTITUDE_VALIDE = (-100.0, 5000.0)
 EROSION = 3           # pixels écartés au bord des zones sans donnée du LiDAR HD

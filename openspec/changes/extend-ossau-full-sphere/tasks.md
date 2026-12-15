@@ -1,6 +1,6 @@
 ## 1. Données de l’horizon
 
-- [x] 1.1 Écrire `references/ossau/telecharge_horizon.py` (trois grilles MNT LiDAR HD + SRTM3 combinées, centrées sur le point de vue) et ignorer `references/ossau/donnees/` ; vérifier que `references/ossau/donnees/horizon.npz` existe, sans valeur hors de −100 m à 5000 m, et que `git status` ne le montre pas
+- [x] 1.1 Écrire `references/ossau/telecharge_horizon.py` (quatre grilles MNT LiDAR HD + SRTM3 combinées, centrées sur le point de vue) et ignorer `references/ossau/donnees/` ; vérifier que `references/ossau/donnees/horizon.npz` existe, sans valeur hors de −100 m à 5000 m, et que `git status` ne le montre pas
 - [x] 1.2 Vérifier que rien n’a été écrit dans `quince/` (`git -C ../quince status` inchangé et pas de nouveau fichier dans `quince/ossau/donnees/`)
 
 ## 2. Script Blender

@@ -38,13 +38,14 @@ Ces trois couches sont lissées par le serveur, sans marches. Aux bords des zone
 
 ## Decisions
 
-### Données de l’horizon : trois grilles centrées sur le point de vue
+### Données de l’horizon : quatre grilles centrées sur le point de vue
 
-`telecharge_horizon.py` utilise le Python du système avec numpy et Pillow, comme le script de quince. Il calcule le point de vue à partir de `relief_2m.json` (lecture seule) et télécharge trois grilles carrées de 2000 × 2000 px, chacune centrée sur ce point :
+`telecharge_horizon.py` utilise le Python du système avec numpy et Pillow, comme le script de quince. Il calcule le point de vue à partir de `relief_2m.json` (lecture seule) et télécharge quatre grilles carrées, chacune centrée sur ce point :
 
 | Grille | Demi-côté | Maille | Pixel vu à la limite intérieure |
 | --- | --- | --- | --- |
-| proche | 12 km | 12 m | — |
+| très proche | 6 km | 4 m | — |
+| proche | 12 km | 12 m | 0,11° à 6 km |
 | moyenne | 40 km | 40 m | 0,19° à 12 km |
 | lointaine | 120 km | 120 m | 0,17° à 40 km |
 
@@ -63,7 +64,7 @@ Le RGE ALTI était le premier choix, parce qu’il couvre toute la France sans t
 
 Alternative écartée : Copernicus GLO-30. Il couvre aussi l’Espagne, mais il faut lire un GeoTIFF COG en EPSG:4326, sans GDAL ni tifffile sur la machine.
 
-### Rendu Cycles : trois objets de relief supplémentaires
+### Rendu Cycles : quatre objets de relief supplémentaires
 
 Chaque grille devient un objet construit avec le groupe Geometry Nodes de `construit_ossau` (`objet_relief`), que le script importe sans le modifier. L’image est une EXR écrite dans le dossier temporaire :
 
@@ -72,9 +73,11 @@ Chaque grille devient un objet construit avec le groupe Geometry Nodes de `const
 
 La maille de rendu de chaque objet vaut la maille de sa grille, pour que les falaises, les éboulis et les creux viennent du même matériau « Montagne ».
 
+La grille de 4 m a été ajoutée après un premier essai : à 12 m, le relief vu vers l’arrière entre 2 et 5 km paraissait mou, sans ravines ni falaises (12 m vus à 3 km font 0,23°, soit 5 pixels du panorama). À 4 m, il reprend un aspect proche de la zone à 2 m.
+
 Les grilles se recouvrent. Là où une grille plus fine existe (emprise rétrécie d’une maille), l’altitude d’une grille plus grossière est remplacée par le minimum de la grille fine sur la cellule, moins 2 m. Elle passe ainsi sous la grille fine et reste cachée. À la frontière, l’écart se limite à quelques mètres, vus à plus de 2 km.
 
-La courbure de la Terre est appliquée aux trois grilles : `chute = 0,87 × d² / (2 × 6 371 km)`, où d est la distance horizontale au point de vue et 0,87 tient compte de la réfraction. La chute vaut 2,5 m à 6 km et 680 m à 100 km. La grille à 2 m de quince n’en reçoit pas : sa chute ne dépasse pas 3 m.
+La courbure de la Terre est appliquée aux quatre grilles : `chute = 0,87 × d² / (2 × 6 371 km)`, où d est la distance horizontale au point de vue et 0,87 tient compte de la réfraction. La chute vaut 2,5 m à 6 km et 680 m à 100 km. La grille à 2 m de quince n’en reçoit pas : sa chute ne dépasse pas 3 m.
 
 La caméra panoramique couvre de −180° à +180° en longitude et de −90° à +90° en latitude. Son `clip_end` passe à 300 km. Le rendu par défaut fait 8192 × 4096 px : sa densité, 22,8 px par degré, reste celle de la version actuelle.
 
@@ -101,7 +104,7 @@ Une sphère complète de 9 km de rayon, maillée tous les 5°, avec les faces to
 
 ## Risks / Trade-offs
 
-- [Mémoire GPU] : le rendu ajoute environ 12 millions de sommets aux 13 millions de la grille à 2 m, sur une RTX 3050 de 8 Go. → Mesurer pendant l’essai. Si la mémoire sature, passer la maille de rendu de la grille quince à 4 m (`--maille-rendu`) ou réduire la grille proche.
+- [Mémoire GPU] : le rendu ajoute environ 21 millions de sommets aux 13 millions de la grille à 2 m. Sur une RTX 3050 de 8 Go, le pic mesuré est de 7,3 Go, affichage compris. → Si la mémoire sature sur une autre carte, passer la maille de rendu de la grille quince à 4 m (`--maille-rendu`) ou réduire l’emprise de la grille à 4 m.
 - [Poids du GLB] : le maillage double à peu près et la texture quadruple. → Mesurer. Si le GLB dépasse 30 Mo, augmenter `--pas` ou baisser la qualité JPEG.
 - [Liseré à la frontière franco-espagnole] : les deux sources diffèrent de quelques dizaines de mètres. → Le poids flouté fond la transition ; à plus de 5 km, l’écart reste sous le pixel.
 - [Terrain sans perspective atmosphérique] : les plaines lointaines paraissent nettes. → Accepté, comme dans la scène d’origine.
