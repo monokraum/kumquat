@@ -10,7 +10,7 @@ Pour utiliser le serveur HTTP inclus, ouvrir un terminal dans le dossier `kumqua
 
 ## Utiliser le MVP
 
-Le terrain désert `terrain-desert.glb` s’ouvre au démarrage. La scène de calibration `reference-scene.glb` reste disponible pour les vérifications géométriques. Le cartouche en haut à gauche affiche le fichier de la scène active et ouvre le menu de scène. **Ouvrir un fichier .glb…** charge un GLB autonome, comme le dépôt d’un fichier dans la zone principale. La section **Récents** liste les GLB intégrés (`terrain-desert.glb`, `canyon-stylise.glb` et `reference-scene.glb`) et les fichiers ouverts depuis le chargement de la page, avec leur taille. Ces fichiers ne sont gardés qu’en mémoire et disparaissent au rechargement. L’application utilise les lumières du fichier quand elles sont présentes.
+Le terrain désert `terrain-desert.glb` s’ouvre au démarrage. La scène de calibration `reference-scene.glb` reste disponible pour les vérifications géométriques. Le cartouche en haut à gauche affiche le fichier de la scène active et ouvre le menu de scène. **Ouvrir un fichier .glb…** charge un GLB autonome, comme le dépôt d’un fichier dans la zone principale. La section **Récents** liste les GLB intégrés (`terrain-desert.glb`, `canyon-stylise.glb`, `ossau-helicoptere.glb` et `reference-scene.glb`) et les fichiers ouverts depuis le chargement de la page, avec leur taille. Ces fichiers ne sont gardés qu’en mémoire et disparaissent au rechargement. L’application utilise les lumières du fichier quand elles sont présentes.
 
 Les onglets occupent la fenêtre sans défilement. Le bouton en haut à droite active le plein écran du navigateur.
 
@@ -42,6 +42,7 @@ Active **Densité de pixels** dans la carte pour comparer le nombre de pixels de
 7. Choisir **Cubemap équiangulaire (EAC)** et vérifier le raccord à 45° de lacet. Choisir **Octaédrique**, viser à 179° de lacet puis glisser sur la carte. Le contour arrière se répartit près des coins du carré et les deux trames suivent la visée.
 8. Choisir **Stéréographique** et passer de 85° à 95° de lacet. Le contour se répartit entre les deux disques et les trames suivent le mouvement. Active **Densité de pixels** et compare la densité des disques à celle du panorama équirectangulaire près des pôles.
 9. Choisir `canyon-stylise.glb` dans les **Récents**. Dans **Vue reprojetée**, viser à 0°, 90°, −90° puis 180° de lacet. Les trames doivent montrer du terrain et des reliefs dans chaque direction. Ouvrir **Scène 3D** pour retrouver les volumes de visée, puis **Recentrer**.
+10. Choisir `ossau-helicoptere.glb` dans les **Récents**. Visée centrée, la face nord du pic du Midi d’Ossau occupe le centre des trames. Balayer de −90° à 90° de lacet : le relief reste continu et les crêtes lointaines restent nettes, sans scintillement. Au-delà de 90°, les trames montrent le fond de la scène.
 
 Si Chrome sous Linux affiche **Aucun adaptateur WebGPU**, vérifier que l’accélération graphique est activée dans `chrome://settings/system`, puis redémarrer Chrome. Consulter la ligne WebGPU et la section **Problems Detected** dans `chrome://gpu`. Le message de l’application indique à quelle étape le démarrage s’arrête.
 
@@ -72,5 +73,6 @@ Le dossier à transférer est `release/kumquat-offline`. La commande `npm run de
 
 - `src/` contient l’interface, la géométrie de caméra et les passes WebGPU.
 - `scripts/` contient l’assemblage et le lanceur Node.js.
-- `references/` contient les scènes GLB intégrées et le générateur. Ajouter un GLB autonome dans ce dossier, puis reconstruire le livrable pour le faire apparaître dans les Récents du menu de scène.
+- `references/` contient les scènes GLB intégrées, le générateur et, dans `references/ossau/`, le script Blender de la scène de l’Ossau. Ajouter un GLB autonome dans ce dossier, puis reconstruire le livrable pour le faire apparaître dans les Récents du menu de scène.
 - `openspec/` contient les changements et les spécifications.
+- `docs/architecture-native/` contient la proposition d’architecture native pour piloter le casque : une page HTML et ses deux schémas en SVG.

@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="712" viewBox="0 0 1200 712" role="img" aria-labelledby="schema-desc">
+        <desc id="schema-desc">Le casque envoie la ligne de visée par Ethernet en UDP à l’application native. Elle la reçoit, rend l’image de l’œil courant avec Vulkan, et la présente sur la sortie HDMI en alternant œil gauche et œil droit. En parallèle, l’application mesure les temps GPU, copie une version réduite des images et les diffuse au navigateur par WebSocket, qui renvoie les réglages.</desc>
+        <style>
+svg text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; fill: #1a1e24; }
+.zone { fill: #e9ecf0; }
+.zone-label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; letter-spacing: 0.08em; fill: #59626e; font-weight: 500; }
+.col-label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; }
+.col-label.crit { fill: #d9650a; }
+.col-label.async { fill: #2b67a8; }
+.box { fill: #ffffff; stroke: #d3d8df; stroke-width: 1; }
+.box.crit { stroke: #d9650a; stroke-width: 1.6; }
+.box.web { stroke: #2b67a8; stroke-width: 1; }
+.t { font-size: 14px; font-weight: 600; }
+.m { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11.5px; fill: #59626e; }
+.f { font-size: 12.5px; }
+.note { font-size: 12px; fill: #59626e; }
+.note-strong { font-size: 12px; font-weight: 600; fill: #d9650a; }
+.lbl { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 10.5px; }
+.lbl.crit { fill: #d9650a; }
+.lbl.cmd { fill: #6d7480; }
+.a-crit { fill: none; stroke: #d9650a; stroke-width: 2.6; }
+.a-async { fill: none; stroke: #2b67a8; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.a-cmd { fill: none; stroke: #6d7480; stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+.mk-crit { fill: #d9650a; }
+.mk-async { fill: #2b67a8; }
+.mk-cmd { fill: #6d7480; }
+.bus-dot { fill: #2b67a8; }
+
+.cell-l { fill: #2b67a8; }
+.cell-r { fill: #b5487a; }
+.cell-txt { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; font-weight: 500; fill: #ffffff; }
+.row-label { font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; font-size: 15px; font-weight: 600; }
+.row-sub { font-size: 11.5px; fill: #59626e; }
+.tick { stroke: #d3d8df; stroke-width: 1; }
+.tick-txt { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; fill: #59626e; font-variant-numeric: tabular-nums; }
+.sample { fill: #d9650a; }
+        </style>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+        <defs>
+          <marker id="mk-crit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-crit"/></marker>
+          <marker id="mk-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-async"/></marker>
+          <marker id="mk-cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-cmd"/></marker>
+        </defs>
+
+        <!-- Zones -->
+        <rect class="zone" x="20" y="40" width="200" height="652" rx="14"/>
+        <rect class="zone" x="250" y="40" width="620" height="652" rx="14"/>
+        <rect class="zone" x="900" y="40" width="280" height="652" rx="14"/>
+        <text class="zone-label" x="40" y="70">CASQUE</text>
+        <text class="zone-label" x="270" y="70">PC · APPLICATION NATIVE RUST</text>
+        <text class="note" x="850" y="70" text-anchor="end">un seul exécutable</text>
+        <text class="zone-label" x="920" y="70">NAVIGATEUR · MONITORING</text>
+        <text class="col-label crit" x="275" y="108">CHEMIN CRITIQUE</text>
+        <text class="col-label async" x="595" y="108">SERVICES ASYNCHRONES</text>
+        <text class="col-label async" x="920" y="108">INTERFACE ACTUELLE, ADAPTÉE</text>
+
+        <!-- Casque -->
+        <rect class="box crit" x="40" y="130" width="160" height="110" rx="8"/>
+        <text class="t" x="54" y="155">Suivi de tête</text>
+        <text class="m" x="54" y="175">Ethernet · UDP</text>
+        <text class="f" x="54" y="197">lacet · tangage · roulis</text>
+        <text class="f" x="54" y="215">+ horodatage</text>
+
+        <text class="note" x="120" y="300" text-anchor="middle">Latence vue</text>
+        <text class="note" x="120" y="316" text-anchor="middle">par le casque :</text>
+        <text class="note-strong" x="120" y="346" text-anchor="middle">réception</text>
+        <text class="note-strong" x="120" y="366" text-anchor="middle">+ rendu</text>
+        <text class="note-strong" x="120" y="386" text-anchor="middle">+ attente du balayage</text>
+        <text class="note-strong" x="120" y="406" text-anchor="middle">+ balayage HDMI</text>
+        <text class="note" x="120" y="440" text-anchor="middle">Le navigateur</text>
+        <text class="note" x="120" y="456" text-anchor="middle">n’y figure pas.</text>
+
+        <rect class="box crit" x="40" y="540" width="160" height="130" rx="8"/>
+        <text class="t" x="54" y="565">Récepteur HDMI</text>
+        <text class="m" x="54" y="585">1 œil par trame</text>
+        <text class="f" x="54" y="607">G · D · G · D …</text>
+        <text class="f" x="54" y="625">écran gauche</text>
+        <text class="f" x="54" y="643">et écran droit</text>
+
+        <!-- Natif : chemin critique -->
+        <rect class="box crit" x="275" y="130" width="275" height="110" rx="8"/>
+        <text class="t" x="291" y="155">Réception de la ligne de visée</text>
+        <text class="m" x="291" y="175">UdpSocket · thread dédié</text>
+        <text class="f" x="291" y="197">garde le dernier échantillon</text>
+        <text class="f" x="291" y="215">horodate son arrivée</text>
+
+        <rect class="box crit" x="275" y="310" width="275" height="150" rx="8"/>
+        <text class="t" x="291" y="335">Rendu GPU</text>
+        <text class="m" x="291" y="355">ash (Vulkan) · naga · gltf</text>
+        <text class="f" x="291" y="377">charge la scène .glb</text>
+        <text class="f" x="291" y="395">capture la projection (cubemap…)</text>
+        <text class="f" x="291" y="413">reprojette l’œil de cette trame</text>
+        <text class="f" x="291" y="431">shaders WGSL → SPIR-V</text>
+
+        <rect class="box crit" x="275" y="540" width="275" height="130" rx="8"/>
+        <text class="t" x="291" y="565">Présentation</text>
+        <text class="m" x="291" y="585">VK_KHR_display · FIFO</text>
+        <text class="f" x="291" y="607">sortie HDMI sans compositeur</text>
+        <text class="f" x="291" y="625">alterne G / D à chaque trame</text>
+        <text class="f" x="291" y="643">present_wait : trame affichée</text>
+
+        <!-- Natif : services asynchrones -->
+        <rect class="box" x="595" y="130" width="250" height="110" rx="8"/>
+        <text class="t" x="611" y="155">Réglages partagés</text>
+        <text class="m" x="611" y="175">état atomique · arc-swap</text>
+        <text class="f" x="611" y="197">projection, écart, scène</text>
+        <text class="f" x="611" y="215">lus au début de chaque trame</text>
+
+        <rect class="box" x="595" y="290" width="250" height="100" rx="8"/>
+        <text class="t" x="611" y="315">Mesures</text>
+        <text class="m" x="611" y="335">requêtes d’horodatage</text>
+        <text class="f" x="611" y="357">temps GPU, trames manquées</text>
+        <text class="f" x="611" y="375">latence réception → affichage</text>
+
+        <rect class="box" x="595" y="430" width="250" height="110" rx="8"/>
+        <text class="t" x="611" y="455">Copie de monitoring</text>
+        <text class="m" x="611" y="475">blit réduit · tampons en anneau</text>
+        <text class="f" x="611" y="497">960 × 540, ~30 Hz, sans attente</text>
+        <text class="f" x="611" y="515">encodage JPEG, thread à part</text>
+
+        <rect class="box" x="595" y="580" width="250" height="100" rx="8"/>
+        <text class="t" x="611" y="605">Serveur local</text>
+        <text class="m" x="611" y="625">axum · tokio · WebSocket</text>
+        <text class="f" x="611" y="647">sert l’interface (remplace</text>
+        <text class="f" x="611" y="665">launch.mjs), diffuse le flux</text>
+
+        <!-- Navigateur -->
+        <rect class="box web" x="920" y="130" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="155">Réglages</text>
+        <text class="m" x="936" y="175">formulaire actuel</text>
+        <text class="f" x="936" y="197">projection, écart, scène,</text>
+        <text class="f" x="936" y="215">ligne de visée manuelle</text>
+
+        <rect class="box web" x="920" y="290" width="240" height="100" rx="8"/>
+        <text class="t" x="936" y="315">Temps de calcul GPU</text>
+        <text class="m" x="936" y="335">panneau actuel</text>
+        <text class="f" x="936" y="357">alimenté par les mesures</text>
+        <text class="f" x="936" y="375">budget 4,17 ms à 240 Hz</text>
+
+        <rect class="box web" x="920" y="430" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="455">Vue reprojetée</text>
+        <text class="m" x="936" y="475">createImageBitmap · canvas</text>
+        <text class="f" x="936" y="497">images réellement envoyées</text>
+        <text class="f" x="936" y="515">au casque, réduites</text>
+
+        <rect class="box web" x="920" y="570" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="595">Carte et Scène 3D</text>
+        <text class="m" x="936" y="615">three.js WebGPU</text>
+        <text class="f" x="936" y="637">code actuel, inchangé</text>
+        <text class="f" x="936" y="655">rendu léger, à la demande</text>
+
+        <!-- Chemin critique -->
+        <line class="a-crit" x1="200" y1="185" x2="272" y2="185" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="237" y="176" text-anchor="middle">Ethernet</text>
+        <line class="a-crit" x1="412" y1="240" x2="412" y2="307" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="422" y="279">ligne de visée</text>
+        <line class="a-crit" x1="412" y1="460" x2="412" y2="537" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="422" y="503">image de l’œil courant</text>
+        <line class="a-crit" x1="275" y1="605" x2="203" y2="605" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="237" y="596" text-anchor="middle">HDMI</text>
+        <text class="lbl crit" x="237" y="624" text-anchor="middle">240 Hz</text>
+
+        <!-- Flux asynchrones dans l'application -->
+        <path class="a-cmd" d="M595,200 H572 V325 H553" marker-end="url(#mk-cmd)"/>
+        <line class="a-async" x1="550" y1="345" x2="592" y2="345" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="550" y1="447" x2="592" y2="447" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="720" y1="540" x2="720" y2="577" marker-end="url(#mk-async)"/>
+        <path class="a-async" d="M845,340 H860 V605 H848" marker-end="url(#mk-async)"/>
+
+        <!-- Navigateur ↔ serveur -->
+        <line class="a-cmd" x1="920" y1="185" x2="848" y2="185" marker-end="url(#mk-cmd)"/>
+        <text class="lbl cmd" x="882" y="176" text-anchor="middle">commandes</text>
+        <path class="a-async" d="M845,650 H885 V340"/>
+        <line class="a-async" x1="885" y1="340" x2="917" y2="340" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="885" y1="485" x2="917" y2="485" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="885" y1="625" x2="917" y2="625" marker-end="url(#mk-async)"/>
+        <circle class="bus-dot" cx="885" cy="485" r="3"/>
+        <circle class="bus-dot" cx="885" cy="625" r="3"/>
+      </svg>

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumquat natif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  /* Layout : un grand schéma d'architecture en tête, la cadence des yeux à l'échelle, puis l'inventaire des composants par zone. */
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --fg: #1a1e24;
+    --muted: #59626e;
+    --line: #d3d8df;
+    --zone: #e9ecf0;
+    --critical: #d9650a;
+    --critical-soft: #fbe6d4;
+    --async: #2b67a8;
+    --async-soft: #dde9f6;
+    --cmd: #6d7480;
+    --eye-l: #2b67a8;
+    --eye-r: #b5487a;
+    --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111316; --surface: #1a1d22; --fg: #e5e8ec; --muted: #9aa3ae; --line: #30353d; --zone: #16191d;
+      --critical: #ff9640; --critical-soft: #3a2614; --async: #6fa8e8; --async-soft: #162637; --cmd: #9aa3ae;
+      --eye-l: #6fa8e8; --eye-r: #e07aa8; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111316; --surface: #1a1d22; --fg: #e5e8ec; --muted: #9aa3ae; --line: #30353d; --zone: #16191d;
+    --critical: #ff9640; --critical-soft: #3a2614; --async: #6fa8e8; --async-soft: #162637; --cmd: #9aa3ae;
+    --eye-l: #6fa8e8; --eye-r: #e07aa8; color-scheme: dark;
+  }
+
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+  .page {
+    max-width: 1180px; margin: 0 auto;
+    padding-block: 40px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 48px;
+  }
+  header { display: grid; gap: 10px; max-width: 70ch; }
+  .eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--critical); }
+  h1, h2 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(28px, 4vw, 38px); line-height: 1.15; }
+  h2 { font-size: 21px; }
+  p { margin: 0; }
+  .lede { color: var(--muted); font-size: 16.5px; }
+  section { display: grid; gap: 16px; min-width: 0; }
+  .section-head { display: grid; gap: 4px; max-width: 72ch; }
+  .section-head p { color: var(--muted); }
+
+  .figure { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+  .figure svg { display: block; width: 100%; min-width: 980px; height: auto; }
+  .figure.timeline svg { min-width: 720px; }
+
+  svg text { font-family: var(--font-body); fill: var(--fg); }
+  .zone { fill: var(--zone); }
+  .zone-label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; fill: var(--muted); font-weight: 500; }
+  .col-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+  .col-label.crit { fill: var(--critical); }
+  .col-label.async { fill: var(--async); }
+  .box { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+  .box.crit { stroke: var(--critical); stroke-width: 1.6; }
+  .box.web { stroke: var(--async); stroke-width: 1; }
+  .t { font-size: 14px; font-weight: 600; }
+  .m { font-family: var(--font-mono); font-size: 11.5px; fill: var(--muted); }
+  .f { font-size: 12.5px; }
+  .note { font-size: 12px; fill: var(--muted); }
+  .note-strong { font-size: 12px; font-weight: 600; fill: var(--critical); }
+  .lbl { font-family: var(--font-mono); font-size: 10.5px; }
+  .lbl.crit { fill: var(--critical); }
+  .lbl.cmd { fill: var(--cmd); }
+  .a-crit { fill: none; stroke: var(--critical); stroke-width: 2.6; }
+  .a-async { fill: none; stroke: var(--async); stroke-width: 1.6; stroke-dasharray: 6 4; }
+  .a-cmd { fill: none; stroke: var(--cmd); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+  .mk-crit { fill: var(--critical); }
+  .mk-async { fill: var(--async); }
+  .mk-cmd { fill: var(--cmd); }
+  .bus-dot { fill: var(--async); }
+
+  .cell-l { fill: var(--eye-l); }
+  .cell-r { fill: var(--eye-r); }
+  .cell-txt { font-family: var(--font-mono); font-size: 12px; font-weight: 500; fill: var(--surface); }
+  .row-label { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+  .row-sub { font-size: 11.5px; fill: var(--muted); }
+  .tick { stroke: var(--line); stroke-width: 1; }
+  .tick-txt { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .sample { fill: var(--critical); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend svg { width: 34px; height: 10px; flex: none; }
+
+  .group { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .group-head h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+  .group-head p { font-size: 13px; color: var(--muted); }
+  .row { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(180px, 1.5fr) minmax(0, 2.4fr); gap: 6px 20px; padding: 12px 20px; border-top: 1px solid var(--line); align-items: baseline; }
+  .row:first-of-type { border-top: 0; }
+  .row > * { min-width: 0; }
+  .name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .name i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line); }
+  .name i.crit { background: var(--critical); }
+  .name i.async { background: var(--async); }
+  .tech { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  .tech code { font-family: var(--font-mono); font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--zone); color: var(--fg); overflow-wrap: anywhere; }
+  .fn { color: var(--muted); font-size: 14px; }
+  .group.native .group-head { background: var(--critical-soft); }
+  .group.web .group-head { background: var(--async-soft); }
+
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .check { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); align-content: start; }
+  .check h3 { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+  .check p { color: var(--muted); font-size: 14px; }
+  .check code, .fn code { font-family: var(--font-mono); font-size: 12.5px; }
+
+  @media (max-width: 720px) {
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    .page { gap: 40px; padding-block: 28px 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <span class="eyebrow">Kumquat · proposition d’architecture</span>
+    <h1>Piloter le casque depuis une application native en Rust</h1>
+    <p class="lede">La boucle ligne de visée → rendu → HDMI tourne entièrement en natif, avec une trame par œil en alternance. L’interface de monitoring actuelle reste dans le navigateur et reçoit des copies, sans jamais faire attendre le casque.</p>
+  </header>
+
+  <section aria-labelledby="schema-title">
+    <div class="section-head">
+      <h2 id="schema-title">Composants et flux</h2>
+      <p>Le trait plein orange est le chemin critique : tout ce qui s’y trouve compte dans la latence vue par le casque. Les flux pointillés sont asynchrones et peuvent prendre du retard sans conséquence.</p>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><svg viewBox="0 0 34 10"><line x1="0" y1="5" x2="34" y2="5" class="a-crit"/></svg>Chemin critique (temps réel)</span>
+      <span><svg viewBox="0 0 34 10"><line x1="0" y1="5" x2="34" y2="5" class="a-async"/></svg>Flux de monitoring (asynchrone, WebSocket)</span>
+      <span><svg viewBox="0 0 34 10"><line x1="0" y1="5" x2="34" y2="5" class="a-cmd"/></svg>Commandes de l’interface</span>
+    </div>
+    <div class="figure">
+      <svg viewBox="0 0 1200 712" role="img" aria-labelledby="schema-desc">
+        <desc id="schema-desc">Le casque envoie la ligne de visée par Ethernet en UDP à l’application native. Elle la reçoit, rend l’image de l’œil courant avec Vulkan, et la présente sur la sortie HDMI en alternant œil gauche et œil droit. En parallèle, l’application mesure les temps GPU, copie une version réduite des images et les diffuse au navigateur par WebSocket, qui renvoie les réglages.</desc>
+        <defs>
+          <marker id="mk-crit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-crit"/></marker>
+          <marker id="mk-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-async"/></marker>
+          <marker id="mk-cmd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="mk-cmd"/></marker>
+        </defs>
+
+        <!-- Zones -->
+        <rect class="zone" x="20" y="40" width="200" height="652" rx="14"/>
+        <rect class="zone" x="250" y="40" width="620" height="652" rx="14"/>
+        <rect class="zone" x="900" y="40" width="280" height="652" rx="14"/>
+        <text class="zone-label" x="40" y="70">CASQUE</text>
+        <text class="zone-label" x="270" y="70">PC · APPLICATION NATIVE RUST</text>
+        <text class="note" x="850" y="70" text-anchor="end">un seul exécutable</text>
+        <text class="zone-label" x="920" y="70">NAVIGATEUR · MONITORING</text>
+        <text class="col-label crit" x="275" y="108">CHEMIN CRITIQUE</text>
+        <text class="col-label async" x="595" y="108">SERVICES ASYNCHRONES</text>
+        <text class="col-label async" x="920" y="108">INTERFACE ACTUELLE, ADAPTÉE</text>
+
+        <!-- Casque -->
+        <rect class="box crit" x="40" y="130" width="160" height="110" rx="8"/>
+        <text class="t" x="54" y="155">Suivi de tête</text>
+        <text class="m" x="54" y="175">Ethernet · UDP</text>
+        <text class="f" x="54" y="197">lacet · tangage · roulis</text>
+        <text class="f" x="54" y="215">+ horodatage</text>
+
+        <text class="note" x="120" y="300" text-anchor="middle">Latence vue</text>
+        <text class="note" x="120" y="316" text-anchor="middle">par le casque :</text>
+        <text class="note-strong" x="120" y="346" text-anchor="middle">réception</text>
+        <text class="note-strong" x="120" y="366" text-anchor="middle">+ rendu</text>
+        <text class="note-strong" x="120" y="386" text-anchor="middle">+ attente du balayage</text>
+        <text class="note-strong" x="120" y="406" text-anchor="middle">+ balayage HDMI</text>
+        <text class="note" x="120" y="440" text-anchor="middle">Le navigateur</text>
+        <text class="note" x="120" y="456" text-anchor="middle">n’y figure pas.</text>
+
+        <rect class="box crit" x="40" y="540" width="160" height="130" rx="8"/>
+        <text class="t" x="54" y="565">Récepteur HDMI</text>
+        <text class="m" x="54" y="585">1 œil par trame</text>
+        <text class="f" x="54" y="607">G · D · G · D …</text>
+        <text class="f" x="54" y="625">écran gauche</text>
+        <text class="f" x="54" y="643">et écran droit</text>
+
+        <!-- Natif : chemin critique -->
+        <rect class="box crit" x="275" y="130" width="275" height="110" rx="8"/>
+        <text class="t" x="291" y="155">Réception de la ligne de visée</text>
+        <text class="m" x="291" y="175">UdpSocket · thread dédié</text>
+        <text class="f" x="291" y="197">garde le dernier échantillon</text>
+        <text class="f" x="291" y="215">horodate son arrivée</text>
+
+        <rect class="box crit" x="275" y="310" width="275" height="150" rx="8"/>
+        <text class="t" x="291" y="335">Rendu GPU</text>
+        <text class="m" x="291" y="355">ash (Vulkan) · naga · gltf</text>
+        <text class="f" x="291" y="377">charge la scène .glb</text>
+        <text class="f" x="291" y="395">capture la projection (cubemap…)</text>
+        <text class="f" x="291" y="413">reprojette l’œil de cette trame</text>
+        <text class="f" x="291" y="431">shaders WGSL → SPIR-V</text>
+
+        <rect class="box crit" x="275" y="540" width="275" height="130" rx="8"/>
+        <text class="t" x="291" y="565">Présentation</text>
+        <text class="m" x="291" y="585">VK_KHR_display · FIFO</text>
+        <text class="f" x="291" y="607">sortie HDMI sans compositeur</text>
+        <text class="f" x="291" y="625">alterne G / D à chaque trame</text>
+        <text class="f" x="291" y="643">present_wait : trame affichée</text>
+
+        <!-- Natif : services asynchrones -->
+        <rect class="box" x="595" y="130" width="250" height="110" rx="8"/>
+        <text class="t" x="611" y="155">Réglages partagés</text>
+        <text class="m" x="611" y="175">état atomique · arc-swap</text>
+        <text class="f" x="611" y="197">projection, écart, scène</text>
+        <text class="f" x="611" y="215">lus au début de chaque trame</text>
+
+        <rect class="box" x="595" y="290" width="250" height="100" rx="8"/>
+        <text class="t" x="611" y="315">Mesures</text>
+        <text class="m" x="611" y="335">requêtes d’horodatage</text>
+        <text class="f" x="611" y="357">temps GPU, trames manquées</text>
+        <text class="f" x="611" y="375">latence réception → affichage</text>
+
+        <rect class="box" x="595" y="430" width="250" height="110" rx="8"/>
+        <text class="t" x="611" y="455">Copie de monitoring</text>
+        <text class="m" x="611" y="475">blit réduit · tampons en anneau</text>
+        <text class="f" x="611" y="497">960 × 540, ~30 Hz, sans attente</text>
+        <text class="f" x="611" y="515">encodage JPEG, thread à part</text>
+
+        <rect class="box" x="595" y="580" width="250" height="100" rx="8"/>
+        <text class="t" x="611" y="605">Serveur local</text>
+        <text class="m" x="611" y="625">axum · tokio · WebSocket</text>
+        <text class="f" x="611" y="647">sert l’interface (remplace</text>
+        <text class="f" x="611" y="665">launch.mjs), diffuse le flux</text>
+
+        <!-- Navigateur -->
+        <rect class="box web" x="920" y="130" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="155">Réglages</text>
+        <text class="m" x="936" y="175">formulaire actuel</text>
+        <text class="f" x="936" y="197">projection, écart, scène,</text>
+        <text class="f" x="936" y="215">ligne de visée manuelle</text>
+
+        <rect class="box web" x="920" y="290" width="240" height="100" rx="8"/>
+        <text class="t" x="936" y="315">Temps de calcul GPU</text>
+        <text class="m" x="936" y="335">panneau actuel</text>
+        <text class="f" x="936" y="357">alimenté par les mesures</text>
+        <text class="f" x="936" y="375">budget 4,17 ms à 240 Hz</text>
+
+        <rect class="box web" x="920" y="430" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="455">Vue reprojetée</text>
+        <text class="m" x="936" y="475">createImageBitmap · canvas</text>
+        <text class="f" x="936" y="497">images réellement envoyées</text>
+        <text class="f" x="936" y="515">au casque, réduites</text>
+
+        <rect class="box web" x="920" y="570" width="240" height="110" rx="8"/>
+        <text class="t" x="936" y="595">Carte et Scène 3D</text>
+        <text class="m" x="936" y="615">three.js WebGPU</text>
+        <text class="f" x="936" y="637">code actuel, inchangé</text>
+        <text class="f" x="936" y="655">rendu léger, à la demande</text>
+
+        <!-- Chemin critique -->
+        <line class="a-crit" x1="200" y1="185" x2="272" y2="185" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="237" y="176" text-anchor="middle">Ethernet</text>
+        <line class="a-crit" x1="412" y1="240" x2="412" y2="307" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="422" y="279">ligne de visée</text>
+        <line class="a-crit" x1="412" y1="460" x2="412" y2="537" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="422" y="503">image de l’œil courant</text>
+        <line class="a-crit" x1="275" y1="605" x2="203" y2="605" marker-end="url(#mk-crit)"/>
+        <text class="lbl crit" x="237" y="596" text-anchor="middle">HDMI</text>
+        <text class="lbl crit" x="237" y="624" text-anchor="middle">240 Hz</text>
+
+        <!-- Flux asynchrones dans l'application -->
+        <path class="a-cmd" d="M595,200 H572 V325 H553" marker-end="url(#mk-cmd)"/>
+        <line class="a-async" x1="550" y1="345" x2="592" y2="345" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="550" y1="447" x2="592" y2="447" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="720" y1="540" x2="720" y2="577" marker-end="url(#mk-async)"/>
+        <path class="a-async" d="M845,340 H860 V605 H848" marker-end="url(#mk-async)"/>
+
+        <!-- Navigateur ↔ serveur -->
+        <line class="a-cmd" x1="920" y1="185" x2="848" y2="185" marker-end="url(#mk-cmd)"/>
+        <text class="lbl cmd" x="882" y="176" text-anchor="middle">commandes</text>
+        <path class="a-async" d="M845,650 H885 V340"/>
+        <line class="a-async" x1="885" y1="340" x2="917" y2="340" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="885" y1="485" x2="917" y2="485" marker-end="url(#mk-async)"/>
+        <line class="a-async" x1="885" y1="625" x2="917" y2="625" marker-end="url(#mk-async)"/>
+        <circle class="bus-dot" cx="885" cy="485" r="3"/>
+        <circle class="bus-dot" cx="885" cy="625" r="3"/>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="cadence-title">
+    <div class="section-head">
+      <h2 id="cadence-title">Alternance des yeux sur la sortie HDMI</h2>
+      <p>Chaque trame porte un seul œil. Chaque œil est donc rafraîchi à la moitié de la fréquence de sortie. La ligne de visée est relue juste avant chaque rendu, pour que chaque trame parte avec l’orientation la plus récente. Schéma à l’échelle sur 33,3 ms.</p>
+    </div>
+    <div class="figure timeline">
+      <svg viewBox="0 0 1000 200" role="img" aria-labelledby="cadence-desc">
+        <desc id="cadence-desc">À 240 Hz, huit trames de 4,17 ms en 33,3 ms, alternant gauche et droite, soit 120 Hz par œil. À 120 Hz, quatre trames de 8,33 ms, soit 60 Hz par œil. Un point marque la lecture de la ligne de visée avant chaque trame.</desc>
+        <text class="row-label" x="20" y="58">240 Hz</text>
+        <text class="row-sub" x="20" y="76">120 Hz par œil</text>
+        <g>
+          <rect class="cell-l" x="140" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="192.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="247.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="300.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="355" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="407.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="462.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="515.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="570" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="622.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="677.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="730.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="785" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="837.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="892.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="945.25" y="63" text-anchor="middle">D</text>
+          <circle class="sample" cx="140" cy="28" r="3.5"/><circle class="sample" cx="247.5" cy="28" r="3.5"/><circle class="sample" cx="355" cy="28" r="3.5"/><circle class="sample" cx="462.5" cy="28" r="3.5"/>
+          <circle class="sample" cx="570" cy="28" r="3.5"/><circle class="sample" cx="677.5" cy="28" r="3.5"/><circle class="sample" cx="785" cy="28" r="3.5"/><circle class="sample" cx="892.5" cy="28" r="3.5"/>
+        </g>
+        <text class="row-label" x="20" y="128">120 Hz</text>
+        <text class="row-sub" x="20" y="146">60 Hz par œil</text>
+        <g>
+          <rect class="cell-l" x="140" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="246.5" y="133" text-anchor="middle">G</text>
+          <rect class="cell-r" x="355" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="461.5" y="133" text-anchor="middle">D</text>
+          <rect class="cell-l" x="570" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="676.5" y="133" text-anchor="middle">G</text>
+          <rect class="cell-r" x="785" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="891.5" y="133" text-anchor="middle">D</text>
+          <circle class="sample" cx="140" cy="98" r="3.5"/><circle class="sample" cx="355" cy="98" r="3.5"/><circle class="sample" cx="570" cy="98" r="3.5"/><circle class="sample" cx="785" cy="98" r="3.5"/>
+        </g>
+        <line class="tick" x1="140" y1="162" x2="998" y2="162"/>
+        <line class="tick" x1="140" y1="158" x2="140" y2="166"/><text class="tick-txt" x="140" y="184" text-anchor="start">0</text>
+        <line class="tick" x1="355" y1="158" x2="355" y2="166"/><text class="tick-txt" x="355" y="184" text-anchor="middle">8,33</text>
+        <line class="tick" x1="570" y1="158" x2="570" y2="166"/><text class="tick-txt" x="570" y="184" text-anchor="middle">16,67</text>
+        <line class="tick" x1="785" y1="158" x2="785" y2="166"/><text class="tick-txt" x="785" y="184" text-anchor="middle">25,00</text>
+        <line class="tick" x1="998" y1="158" x2="998" y2="166"/><text class="tick-txt" x="998" y="184" text-anchor="end">33,33 ms</text>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="inventaire-title">
+    <div class="section-head">
+      <h2 id="inventaire-title">Inventaire des composants</h2>
+      <p>Pour chaque composant, les technologies envisagées et ce qu’il fait. Les pastilles orange sont sur le chemin critique.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-head"><h3>Casque</h3><p>matériel existant</p></div>
+      <div class="row"><span class="name"><i class="crit"></i>Suivi de tête</span><span class="tech"><code>Ethernet</code><code>UDP</code></span><span class="fn">Envoie la ligne de visée (lacet, tangage, roulis) avec son horodatage.</span></div>
+      <div class="row"><span class="name"><i class="crit"></i>Récepteur HDMI</span><span class="tech"><code>HDMI 2.1 (240 Hz)</code><code>HDMI 2.0 (120 Hz)</code></span><span class="fn">Reçoit une trame par œil et l’affiche sur l’écran gauche ou droit, en alternance.</span></div>
+    </div>
+
+    <div class="group native">
+      <div class="group-head"><h3>Application native Rust</h3><p>remplace le calcul fait aujourd’hui dans le navigateur</p></div>
+      <div class="row"><span class="name"><i class="crit"></i>Réception</span><span class="tech"><code>std::net::UdpSocket</code><code>thread dédié</code></span><span class="fn">Lit les paquets dès leur arrivée, garde le dernier échantillon et note l’heure de réception.</span></div>
+      <div class="row"><span class="name"><i class="crit"></i>Rendu GPU</span><span class="tech"><code>ash</code><code>naga</code><code>gltf</code></span><span class="fn">Charge la scène .glb, capture la projection choisie, puis reprojette l’image de l’œil de la trame. Les shaders WGSL sont traduits en SPIR-V par naga.</span></div>
+      <div class="row"><span class="name"><i class="crit"></i>Présentation</span><span class="tech"><code>VK_KHR_display</code><code>bail DRM</code><code>FIFO</code><code>VK_KHR_present_wait</code></span><span class="fn">Pilote directement la sortie HDMI sans passer par le gestionnaire de fenêtres, alterne G / D et vérifie que chaque trame est partie au bon balayage.</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Réglages partagés</span><span class="tech"><code>arc-swap</code></span><span class="fn">Stocke projection, écart interoculaire et scène. La boucle les lit au début de chaque trame, sans verrou.</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Mesures</span><span class="tech"><code>vkCmdWriteTimestamp</code></span><span class="fn">Mesure le temps GPU, compte les trames manquées et la latence entre réception et affichage.</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Copie de monitoring</span><span class="tech"><code>blit réduit</code><code>tampons en anneau</code><code>turbojpeg</code></span><span class="fn">Produit une copie 960 × 540 vers 30 Hz. La lecture GPU n’est jamais attendue par la boucle, et l’encodage JPEG tourne dans un autre thread.</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Serveur local</span><span class="tech"><code>axum</code><code>tokio</code><code>WebSocket</code></span><span class="fn">Sert les fichiers de l’interface (remplace <code>launch.mjs</code>), diffuse images et mesures, reçoit les commandes.</span></div>
+    </div>
+
+    <div class="group web">
+      <div class="group-head"><h3>Navigateur</h3><p>interface de monitoring actuelle, reliée au serveur local</p></div>
+      <div class="row"><span class="name"><i class="async"></i>Vue reprojetée</span><span class="tech"><code>WebSocket</code><code>createImageBitmap</code><code>canvas</code></span><span class="fn">Affiche les images réellement envoyées au casque, réduites, au lieu de les recalculer.</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Temps de calcul GPU</span><span class="tech"><code>panneau actuel</code></span><span class="fn">Affiche les mesures natives, avec un budget recalculé pour la fréquence de sortie (4,17 ms à 240 Hz).</span></div>
+      <div class="row"><span class="name"><i class="async"></i>Carte et Scène 3D</span><span class="tech"><code>three.js WebGPU</code></span><span class="fn">Gardent leur code actuel, suivent la ligne de visée reçue et ne rendent qu’à la demande.</span></div>
+      <div class="row"><span class="name"><i></i>Réglages</span><span class="tech"><code>formulaire actuel</code></span><span class="fn">Envoie les changements au serveur. Ils s’appliquent à la trame suivante.</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="verif-title">
+    <div class="section-head">
+      <h2 id="verif-title">À vérifier au démarrage</h2>
+    </div>
+    <div class="checks">
+      <div class="check"><h3>wgpu ou ash</h3><p>wgpu partagerait plus de code avec le navigateur, mais il n’expose pas, à ma connaissance, le pilotage direct de l’écran ni <code>present_wait</code>. À confirmer sur sa version du moment.</p></div>
+      <div class="check"><h3>GPU partagé</h3><p>Si le navigateur rend sur la même carte, il peut retarder une trame. Parades : monitoring léger, file prioritaire (<code>VK_EXT_global_priority</code>), ou navigateur sur le GPU intégré.</p></div>
+      <div class="check"><h3>Débit HDMI</h3><p>Vérifier que la carte et le récepteur tiennent la définition de trame voulue à 240 Hz en HDMI 2.1, sinon rester à 120 Hz.</p></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

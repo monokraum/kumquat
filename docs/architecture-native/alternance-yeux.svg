@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200" viewBox="0 0 1000 200" role="img" aria-labelledby="cadence-desc">
+        <desc id="cadence-desc">À 240 Hz, huit trames de 4,17 ms en 33,3 ms, alternant gauche et droite, soit 120 Hz par œil. À 120 Hz, quatre trames de 8,33 ms, soit 60 Hz par œil. Un point marque la lecture de la ligne de visée avant chaque trame.</desc>
+        <style>
+svg text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; fill: #1a1e24; }
+.zone { fill: #e9ecf0; }
+.zone-label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; letter-spacing: 0.08em; fill: #59626e; font-weight: 500; }
+.col-label { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; }
+.col-label.crit { fill: #d9650a; }
+.col-label.async { fill: #2b67a8; }
+.box { fill: #ffffff; stroke: #d3d8df; stroke-width: 1; }
+.box.crit { stroke: #d9650a; stroke-width: 1.6; }
+.box.web { stroke: #2b67a8; stroke-width: 1; }
+.t { font-size: 14px; font-weight: 600; }
+.m { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11.5px; fill: #59626e; }
+.f { font-size: 12.5px; }
+.note { font-size: 12px; fill: #59626e; }
+.note-strong { font-size: 12px; font-weight: 600; fill: #d9650a; }
+.lbl { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 10.5px; }
+.lbl.crit { fill: #d9650a; }
+.lbl.cmd { fill: #6d7480; }
+.a-crit { fill: none; stroke: #d9650a; stroke-width: 2.6; }
+.a-async { fill: none; stroke: #2b67a8; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.a-cmd { fill: none; stroke: #6d7480; stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+.mk-crit { fill: #d9650a; }
+.mk-async { fill: #2b67a8; }
+.mk-cmd { fill: #6d7480; }
+.bus-dot { fill: #2b67a8; }
+
+.cell-l { fill: #2b67a8; }
+.cell-r { fill: #b5487a; }
+.cell-txt { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; font-weight: 500; fill: #ffffff; }
+.row-label { font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; font-size: 15px; font-weight: 600; }
+.row-sub { font-size: 11.5px; fill: #59626e; }
+.tick { stroke: #d3d8df; stroke-width: 1; }
+.tick-txt { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; fill: #59626e; font-variant-numeric: tabular-nums; }
+.sample { fill: #d9650a; }
+        </style>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+        <text class="row-label" x="20" y="58">240 Hz</text>
+        <text class="row-sub" x="20" y="76">120 Hz par œil</text>
+        <g>
+          <rect class="cell-l" x="140" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="192.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="247.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="300.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="355" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="407.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="462.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="515.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="570" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="622.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="677.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="730.25" y="63" text-anchor="middle">D</text>
+          <rect class="cell-l" x="785" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="837.75" y="63" text-anchor="middle">G</text>
+          <rect class="cell-r" x="892.5" y="36" width="105.5" height="44" rx="4"/><text class="cell-txt" x="945.25" y="63" text-anchor="middle">D</text>
+          <circle class="sample" cx="140" cy="28" r="3.5"/><circle class="sample" cx="247.5" cy="28" r="3.5"/><circle class="sample" cx="355" cy="28" r="3.5"/><circle class="sample" cx="462.5" cy="28" r="3.5"/>
+          <circle class="sample" cx="570" cy="28" r="3.5"/><circle class="sample" cx="677.5" cy="28" r="3.5"/><circle class="sample" cx="785" cy="28" r="3.5"/><circle class="sample" cx="892.5" cy="28" r="3.5"/>
+        </g>
+        <text class="row-label" x="20" y="128">120 Hz</text>
+        <text class="row-sub" x="20" y="146">60 Hz par œil</text>
+        <g>
+          <rect class="cell-l" x="140" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="246.5" y="133" text-anchor="middle">G</text>
+          <rect class="cell-r" x="355" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="461.5" y="133" text-anchor="middle">D</text>
+          <rect class="cell-l" x="570" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="676.5" y="133" text-anchor="middle">G</text>
+          <rect class="cell-r" x="785" y="106" width="213" height="44" rx="4"/><text class="cell-txt" x="891.5" y="133" text-anchor="middle">D</text>
+          <circle class="sample" cx="140" cy="98" r="3.5"/><circle class="sample" cx="355" cy="98" r="3.5"/><circle class="sample" cx="570" cy="98" r="3.5"/><circle class="sample" cx="785" cy="98" r="3.5"/>
+        </g>
+        <line class="tick" x1="140" y1="162" x2="998" y2="162"/>
+        <line class="tick" x1="140" y1="158" x2="140" y2="166"/><text class="tick-txt" x="140" y="184" text-anchor="start">0</text>
+        <line class="tick" x1="355" y1="158" x2="355" y2="166"/><text class="tick-txt" x="355" y="184" text-anchor="middle">8,33</text>
+        <line class="tick" x1="570" y1="158" x2="570" y2="166"/><text class="tick-txt" x="570" y="184" text-anchor="middle">16,67</text>
+        <line class="tick" x1="785" y1="158" x2="785" y2="166"/><text class="tick-txt" x="785" y="184" text-anchor="middle">25,00</text>
+        <line class="tick" x1="998" y1="158" x2="998" y2="166"/><text class="tick-txt" x="998" y="184" text-anchor="end">33,33 ms</text>
+      </svg>

@@ -8,6 +8,7 @@ import {
   PROJECTION_SOURCE_SIZE,
 } from './advanced-projections'
 import { eyeOffset, FACES, FRAME, IMAGE, orientationFor } from './camera'
+import { CAPTURE_FAR, captureNear } from './capture-depth'
 import type { LineOfSight } from './camera'
 import { STEREOGRAPHIC_DISK_SIZE } from './projection-layout'
 import type { Projection } from './projection-layout'
@@ -88,7 +89,7 @@ export function createPipeline(renderer: WebGPURenderer) {
     octahedral: octahedralMaterial,
     stereographic: stereographicMaterial,
   }
-  const faceCamera = new PerspectiveCamera(90, 1, 0.01, 10_000)
+  const faceCamera = new PerspectiveCamera(90, 1, 0.01, CAPTURE_FAR)
   const center = new Vector3()
   const look = new Vector3()
   const rotationMatrix = new Matrix4()
@@ -149,6 +150,10 @@ export function createPipeline(renderer: WebGPURenderer) {
 
   function captureProjection(scene: Scene, projection: Projection, baseline: number) {
     if (scene !== captureScene || baseline !== captureBaseline) {
+      if (scene !== captureScene) {
+        faceCamera.near = captureNear(scene)
+        faceCamera.updateProjectionMatrix()
+      }
       captured.clear()
       captureScene = scene
       captureBaseline = baseline
