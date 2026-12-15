@@ -30,6 +30,22 @@ Chaque panneau possède un réticule central, un coin coloré et une série de m
 
 Le fichier provient du projet Blender du terrain. Il est exporté par `terrain_glb/terrain_glb.py` sous le nom `terrain_desert.glb`, puis copié ici sous le nom `terrain-desert.glb`. Les commandes ci-dessous ne le régénèrent pas.
 
+## Ossau vu d’hélicoptère
+
+`ossau-helicoptere.glb` montre le pic du Midi d’Ossau (Pyrénées) depuis un hélicoptère. Le relief vient du MNT LiDAR HD de l’IGN : citer « Source : IGN » en cas de publication.
+
+- **Point de vue** : l’origine est à 1 km au-dessus du sol, aux 40 % du trajet entre le centre du lac de Bious-Artigues et le sommet. L’hélicoptère est à environ 2680 m d’altitude, à 1,8 km du sommet à l’horizontale. −Z vise le sommet à l’horizontale.
+- **Relief** : seul le relief visible depuis ce point sur le demi-tour avant (±90° autour du sommet) est exporté. C’est une grille polaire dont le pas grossit avec la distance, d’environ 6 m par kilomètre. Derrière, et dans les zones cachées par les crêtes, la scène est vide. La vue **Scène 3D** montre donc un relief troué.
+- **Couleurs** : un panorama Cycles de la scène Blender d’origine, pris depuis le point de vue (4096 × 3072 px, longitude −90° à +90°, latitude −90° à +45°), est projeté sur le relief et sur un dôme de ciel de 9 km de rayon. Le matériau est non éclairé et le fichier ne contient pas de lumière. La texture ne vaut que pour ce point de vue.
+
+Le script `ossau/ossau_helicoptere.py` produit le fichier à partir du pipeline de l’Ossau du projet `quince` (`quince/ossau/construit_ossau.py`), dont les données IGN doivent être téléchargées au préalable. Il n’écrit rien dans `quince`. Depuis la racine de Kumquat, avec Blender 5.2 :
+
+```sh
+blender -b --factory-startup --python references/ossau/ossau_helicoptere.py
+```
+
+L’option `--essai` produit une version rapide (panorama de 1024 px). Les options `--fraction`, `--hauteur`, `--pas`, `--largeur` et `--maille-rendu` règlent le point de vue, la finesse du relief et celle du panorama. Le script affiche la position de l’hélicoptère, le nombre de triangles et le poids du GLB.
+
 ## Régénérer les GLB
 
 Exécuter les commandes suivantes depuis la racine du projet sur le poste de développement. Elles régénèrent la calibration et le canyon.
